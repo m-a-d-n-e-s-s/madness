@@ -3,7 +3,7 @@
 
   SPDX-FileCopyrightText: 2007, 2010 Oak Ridge National Laboratory
   SPDX-FileCopyrightText: The MADNESS developers
-  SPDX-License-Identifier: BSD-3-Clause
+  SPDX-License-Identifier: MIT
 */
 
 /**
