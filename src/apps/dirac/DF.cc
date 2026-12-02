@@ -2001,19 +2001,19 @@ void DF::solve(World& world){
      std::cout.precision(2);
      std::cout << std::fixed;
      Tensor<double> times = end_timer(world);
+     std::size_t total_coeffs = 0;
+     int global_max_depth = 0;
+     for (unsigned int j = 0; j < Init_params.num_occupied; ++j) {
+          for (int c = 0; c < 4; ++c) {
+               total_coeffs += occupieds[j][c].size();
+               global_max_depth = std::max(global_max_depth, int(occupieds[j][c].max_depth()));
+          }
+     }
      if(world.rank() == 0) {
           struct rusage ru{};
           const double rss_mb = (getrusage(RUSAGE_SELF, &ru) == 0)
                                     ? (static_cast<double>(ru.ru_maxrss) / 1024.0)
                                     : 0.0;
-          std::size_t total_coeffs = 0;
-          int global_max_depth = 0;
-          for (unsigned int j = 0; j < Init_params.num_occupied; ++j) {
-               for (int c = 0; c < 4; ++c) {
-                    total_coeffs += occupieds[j][c].size();
-                    global_max_depth = std::max(global_max_depth, int(occupieds[j][c].max_depth()));
-               }
-          }
           const std::size_t kk = static_cast<std::size_t>(FunctionDefaults<3>::get_k());
           const std::size_t k3 = kk * kk * kk;
           const std::size_t total_leaves = (k3 > 0) ? (total_coeffs / k3) : 0;
