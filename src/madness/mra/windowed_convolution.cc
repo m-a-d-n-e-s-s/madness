@@ -282,7 +282,7 @@ Function<R, 3> apply_pure_spiky_same_world(World& target_world,
     } else if (need_reconstruct && orig_st == compressed) {
         ff.compress(false);
     }
-    if (fence) {
+    if (fence || target_world.size() > 1) {
         target_world.gop.fence();
     }
     return result;
@@ -359,9 +359,10 @@ Function<R, 3> apply_windowed_impl(World& target_world,
         Function<R, 3> f_sub = copy(target_world, f, true);
         result = run_on_same_world(f_sub, true, true);
     }
+    const bool eff_fence = fence || (target_world.size() > 1);
     if (op.destructive()) {
-        const_cast<Function<R, 3>&>(f).clear(fence);
-    } else if (fence) {
+        const_cast<Function<R, 3>&>(f).clear(eff_fence);
+    } else if (eff_fence) {
         target_world.gop.fence();
     }
     return result;
@@ -1006,12 +1007,13 @@ std::vector<Function<R, 3>> apply_windowed_batch_impl(
             result[i].reconstruct(false);
         }
     }
-    if (fence || any_subworld_copy) {
+    const bool eff_fence = fence || (target_world.size() > 1);
+    if (eff_fence || any_subworld_copy) {
         target_world.gop.fence();
     }
 
     for (auto& sc : subworld_clears) {
-        sc.func->clear(fence);
+        sc.func->clear(eff_fence);
     }
 
     return result;
