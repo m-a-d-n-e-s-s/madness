@@ -4071,11 +4071,10 @@ Function<T, 3> apply_windowed_ns_3d(
                                       eff_refine_fac,
                                       explicit_eps_loc);
 
-        const bool eff_fence = fence || (world.size() > 1);
         restore_windowed_ns_input_3d(ff, was_compressed, destructive_input, false);
         if (result.get_impl()->get_tree_state() != reconstructed) {
-            result.reconstruct(eff_fence);
-        } else if (eff_fence) {
+            result.reconstruct(fence);
+        } else if (fence) {
             world.gop.fence();
         }
         return result;
@@ -4117,10 +4116,9 @@ Function<T, 3> apply_windowed_ns_3d(
             world.gop.fence();
         }
     }
-    const bool eff_fence = fence || (world.size() > 1);
     if (destructive_input) {
-        const_cast<Function<T, 3>&>(f).clear(eff_fence);
-    } else if (eff_fence) {
+        const_cast<Function<T, 3>&>(f).clear(fence);
+    } else if (fence) {
         world.gop.fence();
     }
     return result;
