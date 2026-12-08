@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # pymadness
 
 Python bindings for [MADNESS](https://github.com/m-a-d-n-e-s-s/madness)

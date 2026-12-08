@@ -1,4 +1,11 @@
 /*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
+/*
  * GuessFactory.h
  *
  *  Created on: Sep 27, 2018

@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # MADQC Workflow Builder Guide
 
 > This is the **developer** guide for extending madqc. For the **user** guide

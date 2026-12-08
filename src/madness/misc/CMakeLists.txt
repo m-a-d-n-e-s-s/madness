@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # src/madness/misc
 
 set(MADMISC_HEADERS misc.h ran.h cfft.h info.h gnuplot.h array_of_bools.h kahan_accumulator.h)

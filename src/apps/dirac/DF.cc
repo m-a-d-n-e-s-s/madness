@@ -1,4 +1,11 @@
 /*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
+/*
  *
  *   Written by: bsundahl and jscanderson
  *   Date: A long time ago...

@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # - Try to find INTEGRATORXX
 # Input variables:
 #  INTEGRATORXX_ROOT_DIR     - The INTEGRATORXX  install directory

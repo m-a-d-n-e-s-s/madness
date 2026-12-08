@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # Parallelism & subworlds
 
 How molresponse scales a response calculation across MPI ranks and nodes. This is

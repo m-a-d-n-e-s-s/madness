@@ -1,4 +1,11 @@
 /*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
+/*
  * Nemocomplex.h
  *
  *  Created on: 14 Nov 2018

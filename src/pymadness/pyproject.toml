@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 [build-system]
 requires = ["scikit-build-core>=0.5", "pybind11>=2.11"]
 build-backend = "scikit_build_core.build"
@@ -8,7 +13,7 @@ version = "0.1.0"
 description = "Python bindings for MADNESS (Multiresolution Adaptive Numerical Environment)"
 readme = "README.md"
 requires-python = ">=3.8"
-license = {text = "GPL-2.0-or-later"}
+license = {text = "MIT"}
 dependencies = ["numpy"]
 
 [project.optional-dependencies]

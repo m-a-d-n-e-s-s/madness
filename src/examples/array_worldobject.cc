@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #include <madness/world/world.h>
 #include <madness/world/worldgop.h>
 #include <madness/world/world_object.h>

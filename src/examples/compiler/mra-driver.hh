@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #ifndef MRA_DRIVER_HH
 # define MRA_DRIVER_HH
 # include <string>

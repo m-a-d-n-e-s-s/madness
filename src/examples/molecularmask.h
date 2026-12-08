@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #ifndef MOLECULAR_MASK_H
 #define MOLECULAR_MASK_H
 

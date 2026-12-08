@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #include <madness/mra/mra.h>
 #include <madness/mra/sdf_shape_3D.h>
 #include <madness/mra/funcplot.h>

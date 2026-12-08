@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 /// Unit tests for the screened multiplication mul_sparse.
 ///
 /// The operand pairs have closed-form products, so the reference is an

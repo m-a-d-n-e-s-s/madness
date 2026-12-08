@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # - Try to find Google performance tools (gperftools)
 # Input variables:
 #   GPERFTOOLS_ROOT_DIR    - The gperftools install directory;

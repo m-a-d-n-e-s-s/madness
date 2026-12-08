@@ -1,4 +1,11 @@
 /*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
+/*
  * MolecularOrbitals_test.cpp
  *
  *  Created on: 11 Jul 2019

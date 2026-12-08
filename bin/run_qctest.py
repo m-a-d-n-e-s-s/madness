@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 """Run one quantum-chemistry example deck and check it against its reference.
 
 A qctest case is a self-contained directory (see src/examples/qc/README.md):

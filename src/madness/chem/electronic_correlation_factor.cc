@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // electronic_correlation_factor.cc — diagnostic machinery of CorrelationFactor.
 //
 // The production methods (apply_U_local/semilocal/mixed, apply_U, f(), …) are

@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 
 # The stuff in this file is now obsolete and is
 # here to keep the old twoscalecoeff code working.

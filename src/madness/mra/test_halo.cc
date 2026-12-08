@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 /// Unit tests for the derivative operator's neighbor-halo pre-staging and pool submission.
 ///
 /// Neither may change results, so the reference is the derivative taken by the plain path and

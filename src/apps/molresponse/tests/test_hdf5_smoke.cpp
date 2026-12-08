@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // test_hdf5_smoke.cpp — P1 build-wiring validation for the io-hdf5 thread.
 // Pure HDF5 C API: create a file, write a dataset, read it back, verify bitwise.
 // Deliberately NO MADNESS function code — that is P2 (madqc/HDF5_IO.md).

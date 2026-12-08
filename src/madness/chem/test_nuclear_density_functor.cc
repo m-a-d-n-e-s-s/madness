@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // NuclearDensityFunctor with periodic boundaries: the density of a nucleus
 // on a face of the cell must be the same on both sides of the face.
 

@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #include <madness/world/MADworld.h>
 #include <madness/world/atomicint.h>
 #include <madness/world/deferred_cleanup.h>

@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 """
 Demonstrate differentiation and operator application in MADNESS.
 

@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // dalton_es_seed_bundle — write the PRODUCTION excited-state seed bundle
 // (solvers/dalton_import.hpp: seed_es_from_dalton, the in-solver path madqc
 // runs when a deck carries io.dalton.dir + excited.enable) standalone, into a

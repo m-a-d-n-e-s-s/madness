@@ -1,4 +1,11 @@
 /*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
+/*
  * oep.h
  *
  *  Created on: Nov 6, 2019

@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // ===========================================================================
 // test_diagonalize_slots.cpp — pins the slot-identity contract of
 // rs::diagonalize (kernels/response_space_ops.hpp).

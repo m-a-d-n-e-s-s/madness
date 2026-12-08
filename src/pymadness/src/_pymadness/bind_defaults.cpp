@@ -1,4 +1,11 @@
 /*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
+/*
   pymadness - Python bindings for MADNESS
   FunctionDefaults<NDIM> bindings for dimensions 1, 2, 3.
 */

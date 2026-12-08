@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # - Fetch and build PCMSolver, the polarizable continuum model library
 #
 # Included by external/pcm.cmake only after both discovery paths (the

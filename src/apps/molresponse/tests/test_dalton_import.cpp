@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // =========================================================================
 // Unit test for the dalton.dir import contract (solvers/dalton_import.hpp,
 // showcase W3). Pure filesystem + parsing — no MPI, no MADNESS World, no

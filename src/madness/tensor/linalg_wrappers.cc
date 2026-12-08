@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #include <vector>
 #include <madness/madness_config.h>
 #include <madness/tensor/linalg_wrappers.h>

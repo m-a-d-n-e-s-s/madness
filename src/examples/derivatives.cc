@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 
 /* The following goes through each derivative model and runs the macro tests using that model.
  * To load the new derivative models, you create the derivative operator normally, then use the 

@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // ===========================================================================
 // test_calc_manager_run.cpp — end-to-end drive of the calc manager (doc 15,
 // 15a). Sets up a ground state from a moldft archive (same recipe as the FD

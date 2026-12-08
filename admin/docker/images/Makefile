@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 repo = rjharrison
 latest ?= 22.04
 ALL = ${repo}/ubuntu\:22.04

@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // ===========================================================================
 // test_kernel_equivalence.cpp — pins the unified two-electron kernel against
 // the Dalton-validated linear kernel. Asserts, for a closed-shell Full state χ:

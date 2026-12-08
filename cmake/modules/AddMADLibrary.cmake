@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 macro(add_mad_library _name _source_files _header_files _dep_mad_comp _include_dir)
 
   if (NOT ${_source_files}) # no sources given? use add_mad_hdr_library

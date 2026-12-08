@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # Two-Photon Absorption (2PA)
 
 The strength with which a molecule jumps to an excited state by absorbing two

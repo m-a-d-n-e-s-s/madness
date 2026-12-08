@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // Unit tests for MolOpt::make_projector and MolOpt::optimize / optimize_app,
 // covering single atoms, linear molecules (aligned along Cartesian axes and
 // tilted), non-linear molecules, and non-finite gradient rejection under both

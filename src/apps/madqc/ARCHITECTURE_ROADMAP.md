@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # madqc — architecture roadmap: the comprehensive QC driver
 
 Distilled from the 2026-07 pre-release code review of the workflow/chaining and

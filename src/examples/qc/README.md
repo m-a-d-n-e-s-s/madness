@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # Quantum-chemistry example decks (`qctest`)
 
 Every directory here is a **complete, CI-verified `madqc` calculation**: an input

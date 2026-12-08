@@ -1,6 +1,9 @@
 /*
   This file is part of MADNESS.
 
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+
   Tests for the unified composite_product operator (composite_product_op_NS).
 
   Covers, at NDIM ∈ {2, 4, 6}, with LDIM = NDIM/2:

@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # Register a quantum-chemistry example deck as a ctest case (label `qctest`).
 #
 # A qctest case is a directory holding an input deck, a one-liner run script, a

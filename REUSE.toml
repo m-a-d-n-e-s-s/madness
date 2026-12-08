@@ -1,0 +1,171 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+#
+# Copyright and license information for files that cannot carry a header
+# (data, generated output, binary documents) and for bundled third-party
+# code. See https://reuse.software/spec/ for the format.
+#
+# With precedence = "closest", information inside a file wins; a file that
+# names only its copyright holders takes the license given here. When several
+# annotations match a path, the last one applies.
+
+version = 1
+
+# ---------------------------------------------------------------------------
+# MADNESS files that cannot hold a comment header
+# ---------------------------------------------------------------------------
+
+[[annotations]]
+path = [
+    # qctest example decks: inputs, checks, reference runs
+    "src/examples/qc/*/*.in",
+    "src/examples/qc/*/check.json",
+    "src/examples/qc/*/reference/**",
+    # application input decks and regression references
+    "src/apps/moldft/tests/*.in",
+    "src/apps/madqc/*.in",
+    "src/apps/madqc/*.ref.json",
+    "src/apps/oep/*.ref.json",
+    "src/apps/znemo/*.ref.json",
+    "src/apps/cis/input",
+    "src/apps/dirac/DFinput_sample",
+    "src/apps/moldft/input",
+    "src/apps/moldft/fitinput",
+    "src/apps/moldft/calcguess.nw",
+    "src/apps/moldft/gth.xml",
+    "src/apps/moldft/gth_pbe.xml",
+    "src/apps/moldft/df_repo.tgz",
+    "src/apps/moldft/vizit.net",
+    "src/apps/periodic_old/input",
+    "src/apps/periodic_old/sto-3g",
+    "src/apps/pno/auxbas",
+    "src/apps/pno/input",
+    "src/apps/pno/input_hylleraas_file",
+    "src/apps/pno/input_hylleraas_internal",
+    "src/apps/tdse/hatom.job",
+    "src/apps/tdse/input",
+    "src/apps/tdse/input4",
+    "src/apps/tdse/restart",
+    "src/examples/input_tdhf_virtuals",
+    "src/examples/tdhf_input",
+    "src/examples/compiler/README",
+    "src/examples/compiler/hatom",
+    "src/examples/compiler/hatompolar",
+    "src/examples/compiler/he2el",
+    "src/examples/compiler/hehf",
+    "src/examples/compiler/hehf2",
+    "src/examples/compiler/mra.ll",
+    "src/examples/compiler/mra.yy",
+    "src/examples/compiler/qa",
+    # basis sets, core potentials and structure data read at run time
+    "src/madness/chem/3-21g",
+    "src/madness/chem/6-31g",
+    "src/madness/chem/6-31gss",
+    "src/madness/chem/aug-cc-pvdz",
+    "src/madness/chem/def2-SVP",
+    "src/madness/chem/sto-3g",
+    "src/madness/chem/sto-6g",
+    "src/madness/chem/structure_library",
+    "src/madness/chem/cis_example_input",
+    "src/madness/chem/coredata/*",
+    # MRA coefficient tables
+    "src/madness/mra/autocorr",
+    "src/madness/mra/coeffs",
+    "src/madness/mra/gaussleg",
+    "src/madness/mra/b-spline-deriv*.txt",
+    "src/madness/mra/ble-*.txt",
+    "src/madness/mra/tools/*.wl",
+    "src/madness/mra/tools/*.mw",
+    "src/madness/mra/tools/*.wsl",
+    "src/madness/mra/tools/*.cube",
+    "src/madness/mra/tools/*.json",
+    "src/madness/world/README.test_renaming",
+    "src/pymadness/tests/__pycache__/*.pyc",
+    # documentation sources and built documents
+    "doc/index.rst",
+    "doc/make.bat",
+    "doc/madness.bib",
+    "doc/MADNESSeverything4.odp",
+    "doc/MADNESSeverything4.pdf",
+    "doc/Latex/*.pdf",
+    "doc/Latex/apps/*/*.pdf",
+    "doc/Latex/apps/*/references.bib",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "The MADNESS developers"
+SPDX-License-Identifier = "MIT"
+
+# ---------------------------------------------------------------------------
+# Third-party code outside src/madness/external
+# ---------------------------------------------------------------------------
+
+[[annotations]]
+path = "cmake/modules/AddCustomTargetSubproject.cmake"
+precedence = "closest"
+SPDX-FileCopyrightText = "2020 Eduard F Valeyev"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+# from https://github.com/egpbos/findFFTW
+[[annotations]]
+path = "cmake/modules/FindFFTW.cmake"
+precedence = "closest"
+SPDX-FileCopyrightText = ["2015 Wenzel Jakob", "2017 Patrick Bos"]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+# based on VTK's FindTBB.cmake
+[[annotations]]
+path = "cmake/modules/FindTBB.cmake"
+precedence = "closest"
+SPDX-FileCopyrightText = ["2010-2012 Kitware, Inc.", "2012 Rolf Eike Beer"]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = "src/madness/world/lookup3.c"
+precedence = "closest"
+SPDX-FileCopyrightText = "2006 Bob Jenkins"
+SPDX-License-Identifier = "LicenseRef-PublicDomain"
+
+# ---------------------------------------------------------------------------
+# Bundled third-party libraries in src/madness/external
+# ---------------------------------------------------------------------------
+
+[[annotations]]
+path = "src/madness/external/catch/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "Two Blue Cubes Ltd."
+SPDX-License-Identifier = "BSL-1.0"
+
+[[annotations]]
+path = "src/madness/external/elemental/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2009-2014 Jack Poulson and the Elemental contributors"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = "src/madness/external/elemental/external/pmrrr/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2010 RWTH Aachen University"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = [
+    "src/madness/external/elemental/external/pmrrr/src/blas/**",
+    "src/madness/external/elemental/external/pmrrr/src/lapack/**",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "1992-2009 The University of Tennessee"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = "src/madness/external/muParser/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2004-2008 Ingo Berg"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/madness/external/tinyxml/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2000-2006 Lee Thomason"
+SPDX-License-Identifier = "Zlib"

@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // test_subspace_allreduce — keystone of the persistent-subworld recompute design
 // (docs/21, docs/22 §8). Proves the user's "collective to construct the matrix":
 // the subspace matrix can be assembled from per-NODE partial columns + a universe

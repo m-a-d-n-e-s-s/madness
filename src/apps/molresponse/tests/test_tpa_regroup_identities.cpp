@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // ===========================================================================
 // test_tpa_regroup_identities.cpp — numerically pins the three algebraic moves
 // that underlie the state-grouped reformulation of the 2PA two-electron

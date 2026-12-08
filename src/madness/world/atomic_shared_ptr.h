@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 /**
  \file atomic_shared_ptr.h
  \brief Defines \c atomic_shared_ptr — a std::shared_ptr-compatible

@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # Provides a MADgtest INTERFACE target (gtest, no gtest_main) for MADNESS unit tests.
 #
 # Discover-or-fetch, per the MADNESS FindOrFetch* convention

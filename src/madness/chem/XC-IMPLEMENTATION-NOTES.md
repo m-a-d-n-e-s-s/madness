@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # Working equations for LDA, GGA and meta-GGA in a real-space code
 
 Literature notes, assembled 2026-08-22, condensed 2026-08-24. Scope: the

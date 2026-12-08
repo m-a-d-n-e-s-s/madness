@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 <!-- Feature-guide template. Every guide in this directory follows this shape so
      the set reads consistently. One page per property; highlight the feature and
      its validation, point to the recipes and theory rather than duplicating them. -->

@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # - Try to find MKL
 # Input variables:
 #  MKL_ROOT_DIR         - The MKL install directory

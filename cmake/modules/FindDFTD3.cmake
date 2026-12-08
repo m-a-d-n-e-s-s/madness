@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # - Try to find simple-dftd3 (s-dftd3), Grimme's D3 dispersion correction
 #
 # Only needed for installations that do not ship a CMake package config; the

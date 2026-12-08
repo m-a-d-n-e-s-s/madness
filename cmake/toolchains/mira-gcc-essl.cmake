@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # Set the system name so CMake uses the appropriate platform settings.
 # NOTE: The platforms settings for BlueGeneP are the same for BlueGeneQ 
 set(CMAKE_SYSTEM_NAME BlueGeneP-static)

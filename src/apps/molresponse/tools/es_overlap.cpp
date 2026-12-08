@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // es_overlap — response-metric overlap of a SEED excited-state vector with each
 // root of a converged ES bundle. Identifies which converged MADNESS root
 // corresponds to the operator-selected seed by CHARACTER (max |<seed|root>|),

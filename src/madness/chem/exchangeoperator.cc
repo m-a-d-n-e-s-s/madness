@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #include<madness/chem/exchangeoperator.h>
 
 #include<madness/chem/SCF.h>

@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // seed_from_dalton — build a molresponse TDA excited-state SEED bundle by
 // reading a DALTON RSPVEC binary and Molden file directly (no Python/HDF5
 // intermediate). Projects the per-occupied-orbital response function

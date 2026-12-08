@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 /// \file test_anisotropic_reach.cc
 /// \brief the free-space Coulomb potential in a non-cubic cell against the analytic result
 

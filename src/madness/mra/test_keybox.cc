@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 /// \file test_keybox.cc
 /// \brief Tests for Key::is_neighbor_of(simpt, bperiodic) — the geometric
 ///        replacement for the legacy

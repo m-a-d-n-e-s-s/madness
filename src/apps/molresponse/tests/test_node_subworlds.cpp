@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // test_node_subworlds — Inc 1 of the ES node-φ state-parallel design (docs/21).
 //
 // Builds one subworld per physical node (Split_type SHARED), prints the

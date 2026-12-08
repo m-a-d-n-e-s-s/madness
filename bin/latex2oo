@@ -1,4 +1,9 @@
 #!/bin/csh
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 
 # This sed script partially automates the conversion
 # from latex to openoffice focussing on the equations.

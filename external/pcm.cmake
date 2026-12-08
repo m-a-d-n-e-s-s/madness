@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 if(ENABLE_PCM)
 
   # PCMSolver >= 1.2 installs a CMake package config exporting PCMSolver::pcm,

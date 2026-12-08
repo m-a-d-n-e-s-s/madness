@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // ===========================================================================
 // CalcManager scheduling-core tests (doc 15, 15a). Pure C++, no MPI / no MRA
 // runtime — exercises build_dag, reconcile_protocol, prerequisites_converged, and schedule

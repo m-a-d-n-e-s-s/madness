@@ -1,4 +1,11 @@
 /*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
+/*
   free space evals (k=6,tol=1e-4) from moldft
   -3.0306e+01 -1.3228e+00 -4.9800e-01 -4.9800e-01 -4.9800e-01
 

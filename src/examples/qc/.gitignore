@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # The reference/*.out files are checked-in documentation -- what a correct run of
 # each deck looks like, for humans and agents to read. They are never compared by
 # the harness. The top-level .gitignore excludes `*.out` as build output, which

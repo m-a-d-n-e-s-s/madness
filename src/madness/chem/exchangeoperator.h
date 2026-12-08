@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #ifndef SRC_APPS_CHEM_EXCHANGEOPERATOR_H_
 #define SRC_APPS_CHEM_EXCHANGEOPERATOR_H_
 

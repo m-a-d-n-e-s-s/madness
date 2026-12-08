@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #include <madness/world/madness_exception.h>
 #include <madness/tensor/tensor.h>
 #include <madness/world/print.h>

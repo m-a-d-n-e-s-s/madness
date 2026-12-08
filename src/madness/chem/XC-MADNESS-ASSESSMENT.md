@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # MADNESS XC implementation: assessment
 
 Companion to `XC-IMPLEMENTATION-NOTES.md`, which collects the literature working

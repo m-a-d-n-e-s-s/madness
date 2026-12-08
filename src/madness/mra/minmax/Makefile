@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 INCLUDES = -I/home/rjh/install/include -I.
 LIBS = -L/home/rjh/install/lib -lqd -lm
 CXXOPT = -g -O3 -march=native

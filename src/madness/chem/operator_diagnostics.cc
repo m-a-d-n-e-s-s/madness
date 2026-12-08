@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // operator_diagnostics.cc — implementation of DiagnosticMatrix<T,NDIM>.
 //
 // Include order matters: CCStructures.h → lowrankfunction.h → electronic_correlation_factor.h

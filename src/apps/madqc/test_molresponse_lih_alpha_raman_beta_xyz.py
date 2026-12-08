@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # LiH response regression test — molresponse_v3 scope (R-1 re-enable):
 # alpha (xyz), static beta (SHG process at omega=0), and SINGLE-COMPONENT
 # vibrational Raman (atom 0, z) via requested_properties. The old v2

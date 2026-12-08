@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #ifndef MOLRESPONSE_V3_SOLVERS_ES_ROOT_IDENTITY_HPP
 #define MOLRESPONSE_V3_SOLVERS_ES_ROOT_IDENTITY_HPP
 

@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # Contributing to MADNESS
 
 ## License of contributions
@@ -26,6 +33,9 @@ where each contribution came from.
 
 ## Copyright headers
 
+<!-- The examples below are not this file's own license tags. -->
+<!-- REUSE-IgnoreStart -->
+
 Each source file starts with a short header:
 
 ```cpp
@@ -51,6 +61,20 @@ Each source file starts with a short header:
   agree to its removal.
 - **Third-party code** (for example under `src/madness/external`) keeps its
   original header and license.
+- **Other comment styles:** scripts, CMake and YAML files use `#` comment
+  lines, Markdown uses an HTML comment, and LaTeX uses `%` lines. A shebang
+  stays on the first line.
+- **Files that cannot hold a comment** (input decks, JSON, reference outputs,
+  binary documents) are covered by an entry in `REUSE.toml` instead. Add new
+  data files there, and record third-party code there with its own license.
+
+<!-- REUSE-IgnoreEnd -->
+
+Check compliance with the [REUSE](https://reuse.software) tool:
+
+```
+reuse lint
+```
 
 ## Contributors list
 

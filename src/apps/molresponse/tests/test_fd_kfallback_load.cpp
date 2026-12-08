@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // ===========================================================================
 // test_fd_kfallback_load.cpp — pins the k-CONSISTENCY contract of
 // try_load_fd_state (review fix, confirmed HIGH).

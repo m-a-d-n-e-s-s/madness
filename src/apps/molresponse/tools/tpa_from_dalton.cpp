@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // tpa_from_dalton — pass DALTON's OWN converged response vectors through the
 // molresponse 2PA contraction, with ZERO solves. The equation-vs-vector
 // discriminator for the multi-system TPA deficit (TPA_SCOPING.md §5k):

@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 /// \file test_exchange_asymmetric.cc
 /// \brief tests the exchange operator with bra, ket and vf all distinct
 

@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 function(echo_target_property tgt prop)
   # v for value, d for defined, s for set
   get_property(s TARGET ${tgt} PROPERTY ${prop} SET)

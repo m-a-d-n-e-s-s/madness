@@ -1,4 +1,10 @@
 #!/bin/bash
+
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 set -ex
 
 MPI_FLAG="-DENABLE_MPI=OFF"

@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // Molecule::nuclear_charge_density is the sum of the densities of all atoms
 // in reach of the point, whatever the order of the atoms.
 

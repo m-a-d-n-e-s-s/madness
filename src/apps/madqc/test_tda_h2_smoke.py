@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 """Smoke test for test_tda_h2 — H2 TDA excitation energies via ResponseBundle KAIN.
 
 Usage:

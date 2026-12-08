@@ -1,0 +1,10 @@
+The author of this work has dedicated it to the public domain.
+
+Anyone is free to copy, modify, publish, use, compile, sell, or distribute
+this work, in source or binary form, for any purpose, commercial or
+non-commercial, and by any means. The work is provided "as is", without
+warranty of any kind.
+
+In MADNESS this applies to src/madness/world/lookup3.c, whose header reads:
+"lookup3.c, by Bob Jenkins, May 2006, Public Domain. ... You can use this
+free for any purpose. It's in the public domain. It has no warranty."

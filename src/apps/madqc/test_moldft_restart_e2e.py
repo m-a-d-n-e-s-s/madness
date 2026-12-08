@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 """End-to-end restart / checkpoint-robustness test for the madqc SCF driver.
 
 Three ways a rerun in a directory that already holds results can go wrong, all

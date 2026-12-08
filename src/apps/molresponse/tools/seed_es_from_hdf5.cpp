@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // seed_es_from_hdf5 — build a molresponse TDA excited-state SEED bundle from
 // per-occupied-orbital response functions x_i(r) stored as pymra structured
 // .mad.h5 files (schema=1, the /meta+/keys+/coeffs layout written by

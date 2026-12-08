@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 
 /// \file testSepRep.cc
 /// \brief test the SeparatedRepresentation (SepRep) for representing matrices

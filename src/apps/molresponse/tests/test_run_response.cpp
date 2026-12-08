@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // test_run_response — R0a: exercise the public run_response seam (doc 16, L1).
 //
 // The clean Input-builder reference: parse a minimal CLI, build a Tier-A plan +

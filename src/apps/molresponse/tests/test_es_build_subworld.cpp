@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // test_es_build_subworld — S1 of the persistent-subworld ES design (docs/23).
 //
 // Proves the one piece the φ-count (Inc 2, test_node_phi) and A/S-scalar

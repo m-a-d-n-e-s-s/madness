@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 /// Unit tests for the LBDeuxPmap process map.
 ///
 /// Each map is written by hand, so that every case reaches one lookup branch or one constructor

@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # Chemistry API
 
 There are several interfaces and methods for writing quantum chemistry codes and we will write a simple HF code as an example.

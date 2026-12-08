@@ -1,3 +1,8 @@
+% This file is part of MADNESS.
+%
+% SPDX-FileCopyrightText: The MADNESS developers
+% SPDX-License-Identifier: MIT
+
 % This script tests a finite difference scheme on the 3D coulomb
 % convolution problem.
 

@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // ===========================================================================
 // Unit tests for the non-collective parts of state_metrics.hpp:
 //   - process_rss_gb() returns a plausible positive RSS on Linux

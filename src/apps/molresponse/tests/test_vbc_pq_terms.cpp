@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // ===========================================================================
 // test_vbc_pq_terms.cpp — TERM-RESOLVED comparison of the two quadratic
 // sources: V^{BC} (kernels/vbc.hpp, spec table vbc_half_spec) against the 2PA

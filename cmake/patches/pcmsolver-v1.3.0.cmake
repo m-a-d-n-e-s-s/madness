@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # Patch script for the PCMSolver source tree fetched by FindOrFetchPCMSolver.cmake.
 #
 # Run as `cmake -DPCMSOLVER_SOURCE_DIR=<dir> -P pcmsolver-v1.3.0.cmake`, from

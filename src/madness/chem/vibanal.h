@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #ifndef MADNESS_VIBANAL_INCLUDED
 #define MADNESS_VIBANAL_INCLUDED
 

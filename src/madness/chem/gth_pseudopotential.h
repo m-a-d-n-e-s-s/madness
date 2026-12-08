@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 /// \file gth_pseudopotential.cc
 /// \brief GTH pseudopotential functionality
 /// \defgroup moldft The molecular density functional and Hartree-Fock code

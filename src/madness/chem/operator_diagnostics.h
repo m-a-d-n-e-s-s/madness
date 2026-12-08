@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // operator_diagnostics.h — unified <ab|op|ij> diagnostic matrix container.
 //
 // Provides a map-based container (DiagnosticMatrix) and projection utilities:

@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // ===========================================================================
 // test_vbc_spec_equivalence.cpp — THE gate that the two builders of the one
 // second-order source agree: vbc::compute_vbc (kernels/vbc.hpp, the spec of

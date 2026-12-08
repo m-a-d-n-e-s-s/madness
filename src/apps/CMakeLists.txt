@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # src/apps
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})

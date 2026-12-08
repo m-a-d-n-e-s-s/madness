@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # Migrating from the v2 response engine to v3
 
 **The v2 response engine (`MolresponseLib.hpp`) has been removed.** v3 is now the

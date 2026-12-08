@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # src/examples/qc -- quantum-chemistry example decks, doubling as integration tests.
 #
 # Each case is a data-only directory (deck + run.sh + check.json + reference);

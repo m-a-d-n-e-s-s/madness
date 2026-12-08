@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #include "testpc.h"
 #include "madness/tensor/clapack_fortran.h"
 #include "madness/world/madness_exception.h"

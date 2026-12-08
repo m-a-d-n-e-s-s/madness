@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #pragma once
 
 // Rank-0 reads a JSON file and broadcasts it to every rank (collective).

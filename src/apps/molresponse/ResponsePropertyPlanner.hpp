@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #ifndef MOLRESPONSE_V3_RESPONSE_PROPERTY_PLANNER_HPP
 #define MOLRESPONSE_V3_RESPONSE_PROPERTY_PLANNER_HPP
 

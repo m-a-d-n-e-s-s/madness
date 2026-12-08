@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # if local variable is defined, use its value as the default, otherwise use _default
 # this is consistent with cmake 3.13 and later (see policy CMP0077)
 macro(redefaultable_option _name _descr _default)

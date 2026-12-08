@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // ===========================================================================
 // test_step_restriction.cpp — pins the two ResponseSubspaceKain step-restriction
 // modes (workstream C). KAIN disabled, so apply() runs ONLY step restriction.

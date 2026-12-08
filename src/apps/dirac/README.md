@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # Dirac Hartree-Fock Solver (`DFdriver`)
 
 `DFdriver` is a 4-component molecular Dirac Hartree-Fock (DHF) solver implemented in the MADNESS (Multiresolution Adaptive Numerical Environment for Scientific Simulation) framework. It computes relativistic electronic structures using multiwavelet adaptive representations.

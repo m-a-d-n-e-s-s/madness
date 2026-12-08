@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 if(ENABLE_DFTD3)
 
   # A source build of simple-dftd3 installs a CMake package config exporting

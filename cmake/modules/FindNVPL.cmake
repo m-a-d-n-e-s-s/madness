@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # - Try to find NVPL (NVIDIA Performance Libraries) BLAS & LAPACK for ARM
 #
 # This module defines:

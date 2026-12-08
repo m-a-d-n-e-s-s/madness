@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 /// \file test_eval.cc
 /// \brief Targeted unit tests for FunctionImpl::eval_local_only and eval_cube.
 ///

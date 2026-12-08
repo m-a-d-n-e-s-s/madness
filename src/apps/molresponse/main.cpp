@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // molresponse_v3 — frequency-dependent response solver (app entry).
 //
 // Thin driver over the single orchestrator seam (R0b): parse a CLI, build a

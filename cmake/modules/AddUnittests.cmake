@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 macro(add_unittests _component _sources _libs _labels)
 
   # Add targets and for world_unittests

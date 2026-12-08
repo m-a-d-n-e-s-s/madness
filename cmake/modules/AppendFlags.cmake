@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 macro(append_flags _flags _append_flag)
 
   string(STRIP "${_append_flag}" _append_flag )

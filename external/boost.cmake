@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 if(ENABLE_BOOST)
 
     cmake_minimum_required(VERSION 3.15.0)  # for Boost::headers

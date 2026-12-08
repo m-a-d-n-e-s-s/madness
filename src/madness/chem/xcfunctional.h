@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #ifndef MADNESS_CHEM_XCFUNCTIONAL_H__INCLUDED
 #define MADNESS_CHEM_XCFUNCTIONAL_H__INCLUDED
 

@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 #include <madness/mra/mra.h>
 #include <madness/mra/mw.h>
 #include <madness/mra/operator.h>

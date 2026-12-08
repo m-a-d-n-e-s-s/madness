@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # MADQC — Multiresolution Quantum Chemistry Driver
 
 `madqc` is the unified command-line driver for MADNESS quantum-chemistry

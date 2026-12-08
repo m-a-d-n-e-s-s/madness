@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 if(ENABLE_GPERFTOOLS OR ENABLE_TCMALLOC_MINIMAL)
   
   if(ENABLE_GPERFTOOLS)

@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # see https://github.com/WVU-ASEL/glidar/blob/master/cmake/Modules/AddOptions.cmake
 
 # - Add options without repeating them on the command line

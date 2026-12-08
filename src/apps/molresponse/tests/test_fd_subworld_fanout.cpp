@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // test_fd_subworld_fanout — F1 of the FD state-parallel design (docs/31, 32).
 //
 // PROVES: independent FD (dipole) response states solved each in its OWN

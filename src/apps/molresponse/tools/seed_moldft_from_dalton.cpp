@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // seed_moldft_from_dalton — build a moldft ground-state SEED by projecting the
 // occupied DALTON/molden MOs onto the MRA basis and writing a `.restartdata`
 // archive that moldft `--restart` resumes from. Ground-state analogue of

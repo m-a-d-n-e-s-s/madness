@@ -1,3 +1,11 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: 2019 Susi Lehtola
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT AND BSD-3-Clause
+*/
+
 //
 // Created by Jonathon Misiewicz on 2/10/25.
 //

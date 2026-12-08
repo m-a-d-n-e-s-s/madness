@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # Convergence: gates, floors, the plateau detector, and what a residual buys
 
 How a molresponse solve decides it is done, what the reported residual means for

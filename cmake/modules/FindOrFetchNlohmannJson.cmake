@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 if (NOT TARGET nlohmann_json::nlohmann_json)
   find_package(nlohmann_json ${MADNESS_TRACKED_NLOHMANN_JSON_VERSION} QUIET CONFIG)
   if (TARGET nlohmann_json::nlohmann_json)

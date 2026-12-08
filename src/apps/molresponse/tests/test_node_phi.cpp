@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // test_node_phi — Inc 2 of the ES node-φ state-parallel design (docs/21).
 //
 // Proves the memory claim the whole design rests on: shipping the ground state

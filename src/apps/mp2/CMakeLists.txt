@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # src/apps/mp2
 
 add_mad_executable(mp2 mp2.cc "MADchem")

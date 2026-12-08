@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # molresponse / madqc — feature status
 
 The living status of the modern MADNESS response stack (`molresponse` solver +

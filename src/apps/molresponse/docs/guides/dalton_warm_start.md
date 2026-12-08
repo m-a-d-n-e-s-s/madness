@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # DALTON warm-start
 
 Seed a MADNESS calculation from a converged DALTON calculation: project DALTON's

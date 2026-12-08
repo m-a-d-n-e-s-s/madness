@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # src/apps/moldft
 
 # madqc also compiles molresponse's GroundState.cpp so the v3 engine

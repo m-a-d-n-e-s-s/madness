@@ -1,4 +1,10 @@
 #!/bin/sh
+
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # Thread budget: MAD_NUM_THREADS is workers PER RANK, and with nranks > 1 each
 # rank additionally spawns a MADNESS comm thread. 2 ranks x (3 workers + 1 comm)
 # fills an 8-hwthread machine exactly. Starving a rank (MAD_NUM_THREADS=1) makes

@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # Computing response properties with madqc
 
 How to compute molecular **response properties** — polarizability, hyper­polar­iz­ability,

@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 ## Introduction
 
 Linux and MacOS are supported with x86, Arm64, and IBM Power processors. GPUs are not yet utilized.

@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // =========================================================================
 // test_function_hdf5.cpp — P2 Layer A: three-way Function round-trip A/B.
 //

@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 CMAKE := cmake-3.5.1
 URL := https://cmake.org/files/v3.5/$(CMAKE).tar.gz
 PREFIX := $(PWD)

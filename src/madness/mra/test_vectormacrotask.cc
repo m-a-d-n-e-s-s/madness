@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 /**
  \file test_vectormacrotask.cc
  \brief Tests the \c MacroTaskQ and MacroTask classes

@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 /*!
   \file examples/dirac-hatom.cc
   \brief solve the hydrogen atom using the 4-component Dirac equation

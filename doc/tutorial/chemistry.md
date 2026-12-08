@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # Chemistry in MADNESS
 
 * More detailed documention is [here](https://madness.readthedocs.io/en/latest/quantum.html)

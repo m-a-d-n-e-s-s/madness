@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 /// \file test_exchange_owner_assign.cc
 /// \brief tests the pure batch-splitting and owner-assignment helpers of the exchange operator
 

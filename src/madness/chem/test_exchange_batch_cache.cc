@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 /// \file test_exchange_batch_cache.cc
 /// \brief tests the exchange operator's batch record keys and its bounded batch cache
 

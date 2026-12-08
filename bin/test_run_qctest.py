@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 """Unit tests for run_qctest.compare: the tol / rtol / max / allow_zero semantics
 every qctest check.json relies on.
 

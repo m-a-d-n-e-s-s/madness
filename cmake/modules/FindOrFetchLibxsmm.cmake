@@ -1,3 +1,8 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
 # - Find or fetch the LIBXSMM library
 # This module defines the following targets:
 #   libxsmm::libxsmm  - The LIBXSMM target (or alias to xsmm)

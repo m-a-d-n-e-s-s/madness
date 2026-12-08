@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # Contributors
 
 MADNESS was distributed under the GNU General Public License, version 2 or
@@ -57,6 +64,7 @@ contributed while MADNESS was distributed under the GPL:
 - Nick Vence
 - Rick Weber III
 - David Williams-Young
+- Jinmei Zhang
 
 Third-party code bundled with MADNESS (for example under
 `src/madness/external`) remains under its own license and is not covered

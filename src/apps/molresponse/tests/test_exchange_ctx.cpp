@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // test_exchange_ctx — Inc 1 of the FD exchange tensor layer (docs 26/27/28).
 //
 // Proves the new tensor-layer θ (build_ctx + assemble_theta, which builds the

@@ -1,6 +1,7 @@
 /*
   pymadness - Python bindings for MADNESS
-  Copyright (C) 2024 MADNESS developers
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
 
   Main pybind11 module definition.
 */

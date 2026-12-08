@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // ===========================================================================
 // test_tpa_pq_vs_vbc.cpp — gate for the PROMOTED state-free two-photon
 // residue source (P,Q) (kernels/tpa_source_spec.hpp, source-unification

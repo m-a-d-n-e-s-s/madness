@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // Offline MRA tree-skeleton dumper  (molresponse_v3 — R2/L4 export, structural target)
 //
 // Loads already-converged ground-state orbitals from a moldft restart archive

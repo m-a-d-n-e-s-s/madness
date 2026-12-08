@@ -1,3 +1,10 @@
+<!--
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+-->
+
 # `dump_mra_trees --amr` — Overlapping-AMR function-value export (PROTOTYPE)
 
 **Status:** **BUILT + VALIDATED (2026-06-22, xm047, NP=1, c2h4).** Both `--htg`

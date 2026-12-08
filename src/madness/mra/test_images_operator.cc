@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 /// \file test_images_operator.cc
 /// \brief the rest-of-crystal operator: a lattice sum that excludes the home cell
 

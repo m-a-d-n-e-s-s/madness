@@ -1,3 +1,8 @@
+c     This file is part of MADNESS.
+c
+c     SPDX-FileCopyrightText: The MADNESS developers
+c     SPDX-License-Identifier: MIT
+c
       subroutine x_rks_s(r,f,dfdra)
       implicit none
 c

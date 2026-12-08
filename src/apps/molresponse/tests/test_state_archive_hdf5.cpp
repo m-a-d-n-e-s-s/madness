@@ -1,3 +1,10 @@
+/*
+  This file is part of MADNESS.
+
+  SPDX-FileCopyrightText: The MADNESS developers
+  SPDX-License-Identifier: MIT
+*/
+
 // =========================================================================
 // test_state_archive_hdf5.cpp — io-hdf5 P2a: round-trip the real restart units
 // ResponseStateX<ClosedShell> (X only; static / TDA-X) AND
