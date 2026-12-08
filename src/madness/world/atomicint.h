@@ -66,8 +66,6 @@
  *       at least in this file.  Is this intentional? */
 #elif defined(HAVE_IBMBGP) && !defined(MADATOMIC_USE_GCC)
 #  define MADATOMIC_USE_BGP
-#elif defined(HAVE_IBMBGQ)
-#  define MADATOMIC_USE_BGQ
 #elif defined(USE_X86_32_ASM) || defined(USE_X86_64_ASM) || defined(X86_64) || defined(X86_32)
 #  define MADATOMIC_USE_X86_ASM
 #else
@@ -78,8 +76,6 @@
 #  include <atomic>
 #elif defined(MADATOMIC_USE_BGP)
 #  include <bpcore/bgp_atomic_ops.h>
-#elif defined (MADATOMIC_USE_BGQ)
-#  include "bgq_atomics.h"
 #elif defined(MADATOMIC_USE_AIX)
 #  include <sys/atomic_op.h>
 #elif defined(MADATOMIC_USE_GCC)
@@ -108,10 +104,6 @@ namespace madness {
         typedef std::atomic_int atomic_int;
 #elif defined(MADATOMIC_USE_BGP)
         typedef _BGP_Atomic atomic_int;
-#elif defined(MADATOMIC_USE_BGQ)
-        /* It might be prudent to add the aligned/padding attribute
-         * here, for performance, similar to what _BGP_Atomic does. */
-        typedef volatile int atomic_int;
 #else
         typedef volatile int atomic_int;
 #endif
@@ -134,8 +126,6 @@ namespace madness {
             return fetch_and_add(&value,i);
 #elif defined(MADATOMIC_USE_BGP)
             return _bgp_fetch_and_add(&value,i);
-#elif defined(MADATOMIC_USE_BGQ)
-            return FetchAndAddSigned32(&value,i);
 #else
 #  error ... atomic exchange_and_add operator must be implemented for this platform;
 #endif
@@ -151,10 +141,6 @@ namespace madness {
             return value.load(std::memory_order_seq_cst);
 #elif defined(MADATOMIC_USE_BGP)
             int result = value.atom;
-            __asm__ __volatile__ ("" : : : "memory");
-            return result;
-#elif defined (MADATOMIC_USE_BGQ)
-            int result = value;
             __asm__ __volatile__ ("" : : : "memory");
             return result;
 #else
@@ -180,9 +166,6 @@ namespace madness {
             // BARRIER to stop instructions migrating down
             __asm__ __volatile__ ("" : : : "memory");
             value.atom = other;
-#elif defined (MADATOMIC_USE_BGQ)
-            __asm__ __volatile__ ("" : : : "memory");
-            value = other;
 #else
             __asm__ __volatile__ ("" : : : "memory");
             value = other;
@@ -296,8 +279,6 @@ namespace madness {
             return __sync_val_compare_and_swap(&value, compare, newval);
 #elif defined(MADATOMIC_USE_BGP)
             return _bgp_compare_and_swap(&value, compare, newval);
-#elif defined(MADATOMIC_USE_BGQ)
-            return CompareAndSwapSigned32(&value, compare, newval);
 #else
 #error ... atomic exchange_and_add operator must be implemented for this platform;
 #endif
