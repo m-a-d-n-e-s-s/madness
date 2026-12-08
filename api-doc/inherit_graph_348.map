@@ -1,0 +1,264 @@
+<map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
+<area shape="rect" id="Node000000" href="$classmadness_1_1FunctionFunctorInterface.html" title="Abstract base class interface required for functors used as input to Functions." alt="" coords="26,401,217,446"/>
+<area shape="rect" id="Node000001" href="$classConstant.html" title=" " alt="" coords="332,74,493,102"/>
+<area shape="poly" id="edge337_Node000000_Node000001" title=" " alt="" coords="129,386,147,324,178,250,198,211,223,174,251,140,284,111,306,98,333,91,330,95,309,103,287,115,255,144,227,177,203,214,183,252,152,326,134,386"/>
+<area shape="rect" id="Node000002" href="$classDerivativeGaussian.html" title=" " alt="" coords="338,125,487,170"/>
+<area shape="poly" id="edge338_Node000000_Node000002" title=" " alt="" coords="135,386,158,338,191,283,233,227,257,202,284,180,309,166,339,157,336,161,312,171,287,185,261,206,237,231,195,286,163,341,140,387"/>
+<area shape="rect" id="Node000003" href="$classGaussian.html" title=" " alt="" coords="331,832,494,860"/>
+<area shape="poly" id="edge339_Node000000_Node000003" title=" " alt="" coords="126,459,142,537,170,635,190,686,217,735,249,780,287,819,308,832,332,840,328,843,306,836,284,823,245,784,212,738,186,688,165,637,137,538,127,464"/>
+<area shape="rect" id="Node000116" href="$classGaussianGuess.html" title="an N&#45;dimensional real&#45;valued Gaussian function" alt="" coords="311,194,514,222"/>
+<area shape="poly" id="edge340_Node000000_Node000116" title=" " alt="" coords="140,387,165,349,198,307,238,265,284,231,312,220,309,224,287,235,242,269,202,310,170,352,145,389"/>
+<area shape="rect" id="Node000117" href="$classHeElectronicChargeDensityIGuess.html" title=" " alt="" coords="313,245,512,290"/>
+<area shape="poly" id="edge341_Node000000_Node000117" title=" " alt="" coords="156,390,214,343,284,300,315,288,312,293,287,305,218,347,161,392"/>
+<area shape="rect" id="Node000118" href="$classHeNuclearChargeDensityIGuess.html" title=" " alt="" coords="298,315,527,359"/>
+<area shape="poly" id="edge342_Node000000_Node000118" title=" " alt="" coords="205,394,285,369,328,358,325,362,286,374,209,398"/>
+<area shape="rect" id="Node000119" href="$classParserHandler.html" title=" " alt="" coords="315,383,510,411"/>
+<area shape="poly" id="edge343_Node000000_Node000119" title=" " alt="" coords="231,412,317,404,313,408,235,415"/>
+<area shape="rect" id="Node000120" href="$classPyFunctor.html" title=" " alt="" coords="329,435,496,463"/>
+<area shape="poly" id="edge344_Node000000_Node000120" title=" " alt="" coords="231,431,330,440,326,444,234,435"/>
+<area shape="rect" id="Node000121" href="$classmadness_1_1CompositeFunctorInterface.html" title="CompositeFunctorInterface implements a wrapper of holding several functions and functors." alt="" coords="309,487,516,531"/>
+<area shape="poly" id="edge345_Node000000_Node000121" title=" " alt="" coords="208,449,286,472,329,484,324,488,285,477,211,453"/>
+<area shape="rect" id="Node000122" href="$classmadness_1_1ElementaryInterface.html" title="ElementaryInterface (formerly FunctorInterfaceWrapper) interfaces a c&#45;function." alt="" coords="302,556,523,601"/>
+<area shape="poly" id="edge346_Node000000_Node000122" title=" " alt="" coords="158,454,218,499,287,541,317,554,312,557,284,546,215,503,160,459"/>
+<area shape="rect" id="Node000123" href="$classmadness_1_1FunctionInterface.html" title="FunctionInterface implements a wrapper around any class with the operator()()." alt="" coords="312,625,513,670"/>
+<area shape="poly" id="edge347_Node000000_Node000123" title=" " alt="" coords="143,456,171,494,203,535,243,576,287,611,314,625,309,627,284,615,239,580,199,539,167,497,145,462"/>
+<area shape="rect" id="Node000124" href="$classmadness_1_1FunctorInterface.html" title="FunctorInterface interfaces a class or struct with an operator()()." alt="" coords="315,695,510,739"/>
+<area shape="poly" id="edge348_Node000000_Node000124" title=" " alt="" coords="135,458,160,510,192,569,235,629,260,657,287,680,317,697,313,700,284,685,256,660,230,633,188,572,155,512,136,463"/>
+<area shape="rect" id="Node000125" href="$structmadness_1_1LRFunctorBase.html" title="the low&#45;rank functor is what the LowRankFunction will represent" alt="" coords="320,764,504,809"/>
+<area shape="poly" id="edge349_Node000000_Node000125" title=" " alt="" coords="131,459,151,524,182,602,202,642,226,682,255,718,287,750,322,770,317,772,284,754,251,722,222,685,198,645,177,604,146,525,131,464"/>
+<area shape="rect" id="Node000128" href="$classmadness_1_1TwoElectronInterface.html" title="base class to compute the wavelet coefficients for an isotropic 2e&#45;operator" alt="" coords="300,5,524,50"/>
+<area shape="poly" id="edge352_Node000000_Node000128" title=" " alt="" coords="126,386,143,316,172,228,193,182,218,138,248,96,284,60,304,48,302,53,287,64,252,100,223,141,198,185,177,230,148,317,132,386"/>
+<area shape="rect" id="Node000126" href="$structmadness_1_1LRFunctorF12.html" title=" " alt="" coords="622,799,798,843"/>
+<area shape="poly" id="edge350_Node000125_Node000126" title=" " alt="" coords="518,797,623,809,619,812,522,801"/>
+<area shape="rect" id="Node000127" href="$structmadness_1_1LRFunctorPure.html" title=" " alt="" coords="620,729,801,774"/>
+<area shape="poly" id="edge351_Node000125_Node000127" title=" " alt="" coords="518,772,621,760,617,764,522,776"/>
+<area shape="rect" id="Node000129" href="$classmadness_1_1GeneralTwoElectronInterface.html" title="a function like f(x)=1/x" alt="" coords="602,5,819,50"/>
+<area shape="poly" id="edge353_Node000128_Node000129" title=" " alt="" coords="538,26,603,26,599,29,541,30"/>
+<area shape="rect" id="Node000004" href="$classmadness_1_1FunctionFunctorInterface.html" title=" " alt="" coords="26,3304,217,3349"/>
+<area shape="poly" id="edge370_Node000004_Node000003" title=" " alt="" coords="121,3288,139,2797,175,2003,198,1599,224,1248,253,991,268,912,284,871,305,855,332,846,329,850,307,859,288,875,273,913,258,992,230,1248,203,1600,180,2003,145,2797,127,3289"/>
+<area shape="rect" id="Node000005" href="$classAtomicOrbitalFunctor.html" title=" " alt="" coords="333,2247,492,2275"/>
+<area shape="poly" id="edge354_Node000004_Node000005" title=" " alt="" coords="121,3288,127,3081,136,2936,150,2780,171,2624,199,2482,216,2420,236,2365,258,2320,284,2286,306,2270,334,2261,330,2265,308,2274,288,2290,263,2323,241,2367,221,2421,204,2483,176,2625,155,2780,141,2936,133,3081,126,3288"/>
+<area shape="rect" id="Node000006" href="$classCharge.html" title=" " alt="" coords="379,2299,446,2327"/>
+<area shape="poly" id="edge355_Node000004_Node000006" title=" " alt="" coords="121,3288,129,3091,139,2953,153,2805,174,2658,202,2523,219,2464,238,2413,260,2370,284,2338,305,2322,330,2313,380,2309,377,2312,331,2318,307,2327,288,2342,264,2373,243,2415,224,2466,207,2525,179,2659,159,2806,144,2954,134,3091,126,3289"/>
+<area shape="rect" id="Node000007" href="$classCoreOrbitalFunctor.html" title=" " alt="" coords="341,2351,484,2379"/>
+<area shape="poly" id="edge356_Node000004_Node000007" title=" " alt="" coords="121,3288,131,3100,141,2970,157,2830,178,2691,205,2564,222,2509,240,2460,261,2420,284,2390,310,2372,342,2364,338,2368,312,2377,288,2394,265,2423,245,2463,227,2511,210,2566,183,2692,162,2830,147,2970,136,3100,127,3289"/>
+<area shape="rect" id="Node000008" href="$classCorePotentialFunctor.html" title=" " alt="" coords="334,2403,491,2431"/>
+<area shape="poly" id="edge357_Node000004_Node000008" title=" " alt="" coords="122,3289,133,3109,144,2987,160,2855,181,2725,208,2606,224,2554,242,2508,262,2470,284,2442,307,2426,335,2417,332,2421,309,2430,288,2446,266,2473,247,2510,229,2555,213,2607,186,2726,165,2856,149,2987,138,3110,127,3289"/>
+<area shape="rect" id="Node000009" href="$classCosPotentialFunctor.html" title=" " alt="" coords="337,2455,488,2483"/>
+<area shape="poly" id="edge358_Node000004_Node000009" title=" " alt="" coords="122,3288,135,3118,163,2879,185,2758,211,2647,244,2556,263,2520,284,2494,308,2477,338,2469,335,2473,310,2482,287,2498,268,2523,249,2558,217,2648,190,2759,169,2880,140,3118,128,3288"/>
+<area shape="rect" id="Node000010" href="$classDPot.html" title=" " alt="" coords="386,2507,438,2535"/>
+<area shape="poly" id="edge359_Node000004_Node000010" title=" " alt="" coords="123,3288,137,3128,167,2905,188,2791,215,2688,246,2603,264,2571,284,2546,307,2530,334,2520,387,2517,384,2521,335,2526,310,2534,287,2550,269,2574,251,2606,220,2690,193,2793,172,2906,142,3129,128,3289"/>
+<area shape="rect" id="Node000011" href="$classDSphere.html" title="Functor representing the log&#45;derivative of &#160;along an axis." alt="" coords="374,2559,450,2587"/>
+<area shape="poly" id="edge360_Node000004_Node000011" title=" " alt="" coords="123,3288,139,3137,170,2930,192,2825,218,2729,248,2651,265,2621,284,2598,304,2583,327,2574,376,2569,372,2573,328,2580,306,2588,287,2602,270,2624,253,2653,223,2731,197,2826,176,2931,145,3138,129,3288"/>
+<area shape="rect" id="Node000012" href="$classDipoleFunctor.html" title="A MADNESS functor to compute either x, y, or z." alt="" coords="357,2611,468,2639"/>
+<area shape="poly" id="edge361_Node000004_Node000012" title=" " alt="" coords="124,3288,142,3147,174,2955,196,2858,221,2770,250,2699,266,2671,284,2650,300,2638,318,2629,358,2622,354,2626,319,2635,302,2642,288,2654,271,2674,255,2701,226,2772,201,2860,179,2956,147,3148,129,3289"/>
+<area shape="rect" id="Node000013" href="$classEmbeddedDirichlet.html" title="Abstract base class for embedded Dirichlet problems." alt="" coords="340,2663,485,2691"/>
+<area shape="poly" id="edge362_Node000004_Node000013" title=" " alt="" coords="125,3288,144,3157,178,2981,199,2892,224,2812,252,2746,268,2721,284,2702,310,2685,341,2677,338,2681,312,2690,287,2706,272,2724,257,2749,229,2814,204,2894,183,2982,149,3158,130,3289"/>
+<area shape="rect" id="Node000018" href="$classEwaldNuclearPotentialFunctor.html" title=" " alt="" coords="304,2715,520,2743"/>
+<area shape="poly" id="edge367_Node000004_Node000018" title=" " alt="" coords="126,3288,147,3167,181,3006,203,2926,227,2853,254,2794,284,2754,305,2741,302,2745,288,2758,259,2797,232,2855,208,2928,186,3008,152,3168,131,3289"/>
+<area shape="rect" id="Node000019" href="$classFiniteNucleusPotential.html" title=" " alt="" coords="329,2767,496,2795"/>
+<area shape="poly" id="edge368_Node000004_Node000019" title=" " alt="" coords="120,3288,126,3191,135,3128,148,3060,169,2991,198,2923,235,2860,284,2806,304,2792,330,2784,327,2788,307,2797,287,2810,240,2863,202,2925,174,2993,154,3062,140,3129,131,3191,125,3289"/>
+<area shape="rect" id="Node000020" href="$structFunctorInterfaceWrapper.html" title=" " alt="" coords="321,5950,504,5978"/>
+<area shape="poly" id="edge369_Node000004_Node000020" title=" " alt="" coords="123,3362,125,3867,129,4259,140,4689,159,5114,172,5312,188,5492,208,5650,231,5780,257,5877,272,5911,288,5935,303,5948,323,5958,319,5960,300,5953,284,5939,267,5914,252,5879,226,5781,203,5651,183,5493,167,5312,154,5115,135,4689,124,4260,120,3867,122,3367"/>
+<area shape="rect" id="Node000034" href="$classGaussianFunctor.html" title=" " alt="" coords="348,2819,477,2847"/>
+<area shape="poly" id="edge371_Node000004_Node000034" title=" " alt="" coords="121,3288,131,3200,141,3143,155,3083,176,3021,204,2961,239,2906,284,2858,314,2840,349,2832,346,2836,316,2845,287,2862,244,2909,209,2964,181,3023,161,3085,146,3145,136,3201,127,3289"/>
+<area shape="rect" id="Node000035" href="$classGaussianPotential.html" title="Computes the electrostatic potential due to a Gaussian charge distribution." alt="" coords="343,2871,482,2899"/>
+<area shape="poly" id="edge372_Node000004_Node000035" title=" " alt="" coords="123,3289,136,3209,163,3106,183,3052,210,3000,243,2951,284,2910,311,2893,344,2885,341,2889,313,2898,287,2914,247,2955,215,3002,188,3054,168,3108,141,3210,129,3289"/>
+<area shape="rect" id="Node000036" href="$classGuess.html" title=" " alt="" coords="382,6224,443,6252"/>
+<area shape="poly" id="edge373_Node000004_Node000036" title=" " alt="" coords="124,3361,141,3933,173,4870,196,5349,223,5767,238,5936,254,6071,270,6165,279,6195,288,6211,308,6227,332,6235,357,6239,383,6240,379,6243,357,6244,331,6240,305,6231,284,6215,274,6197,265,6167,248,6072,232,5937,217,5767,191,5349,168,4870,136,3933,124,3367"/>
+<area shape="rect" id="Node000043" href="$classH2Potential.html" title=" " alt="" coords="364,2923,461,2951"/>
+<area shape="poly" id="edge374_Node000004_Node000043" title=" " alt="" coords="126,3289,141,3218,170,3129,191,3083,216,3038,247,2997,284,2962,302,2950,322,2942,365,2935,361,2939,324,2947,305,2955,287,2966,251,3001,221,3041,196,3085,175,3131,146,3219,131,3289"/>
+<area shape="rect" id="Node000044" href="$classMolecularGuessDensityFunctor.html" title=" " alt="" coords="301,2975,524,3003"/>
+<area shape="poly" id="edge375_Node000004_Node000044" title=" " alt="" coords="129,3289,147,3227,177,3152,198,3113,223,3076,251,3042,284,3012,305,3001,303,3006,287,3016,255,3045,227,3079,203,3116,182,3154,152,3229,134,3289"/>
+<area shape="rect" id="Node000045" href="$classMolecularNuclearChargeDensityFunctor.html" title=" " alt="" coords="297,3027,528,3071"/>
+<area shape="poly" id="edge376_Node000004_Node000045" title=" " alt="" coords="135,3289,158,3241,190,3185,232,3129,257,3104,284,3081,307,3070,304,3074,287,3086,261,3108,236,3133,195,3188,162,3244,140,3290"/>
+<area shape="rect" id="Node000046" href="$classMolecularNuclearPotentialFunctor2.html" title=" " alt="" coords="316,3096,509,3141"/>
+<area shape="poly" id="edge377_Node000004_Node000046" title=" " alt="" coords="144,3290,203,3219,241,3182,284,3151,317,3137,314,3141,287,3155,245,3186,207,3222,149,3292"/>
+<area shape="rect" id="Node000047" href="$classMolecularSurface.html" title=" " alt="" coords="345,936,480,964"/>
+<area shape="poly" id="edge378_Node000004_Node000047" title=" " alt="" coords="120,3289,123,2832,130,2479,142,2093,162,1712,175,1536,191,1374,209,1233,231,1116,255,1029,269,998,284,975,311,955,347,947,343,951,314,960,288,979,274,1000,260,1031,236,1117,215,1234,196,1375,180,1536,167,1713,148,2093,135,2479,129,2832,125,3289"/>
+<area shape="rect" id="Node000049" href="$classMolecularVolumeComplementMask.html" title=" " alt="" coords="286,988,539,1016"/>
+<area shape="poly" id="edge379_Node000004_Node000049" title=" " alt="" coords="120,3288,124,2840,131,2495,144,2118,164,1746,192,1416,211,1279,232,1165,256,1080,269,1049,284,1027,301,1014,299,1019,288,1031,274,1052,261,1081,237,1166,216,1279,198,1417,169,1747,149,2118,136,2495,129,2840,125,3288"/>
+<area shape="rect" id="Node000052" href="$classMolecularVolumeExponentialSwitch.html" title="Switches between positive values Vint and Vext with special log derivative." alt="" coords="307,3165,518,3210"/>
+<area shape="poly" id="edge380_Node000004_Node000052" title=" " alt="" coords="163,3293,219,3255,285,3220,318,3208,315,3213,287,3225,222,3259,167,3296"/>
+<area shape="rect" id="Node000053" href="$classMolecularVolumeExponentialSwitchLogGrad.html" title="Returns the requested component of the derivative of the log of MolecularVolumeExponentialSwitch." alt="" coords="307,3235,518,3279"/>
+<area shape="poly" id="edge381_Node000004_Node000053" title=" " alt="" coords="230,3298,317,3278,314,3282,234,3302"/>
+<area shape="rect" id="Node000054" href="$classMolecularVolumeExponentialSwitchReciprocal.html" title="Computes the reciprocal of MolecularVolumeExponentialSwitch." alt="" coords="307,3304,518,3349"/>
+<area shape="poly" id="edge382_Node000004_Node000054" title=" " alt="" coords="231,3324,308,3324,304,3328,235,3328"/>
+<area shape="rect" id="Node000050" href="$classMolecularVolumeMask.html" title=" " alt="" coords="328,1040,497,1068"/>
+<area shape="poly" id="edge383_Node000004_Node000050" title=" " alt="" coords="120,3288,125,2849,132,2512,145,2143,165,1780,194,1458,212,1323,232,1212,256,1129,269,1099,284,1078,303,1062,329,1054,326,1058,306,1067,288,1081,274,1102,261,1131,238,1213,217,1324,199,1458,170,1781,150,2144,137,2512,130,2849,126,3289"/>
+<area shape="rect" id="Node000051" href="$classMolecularVolumeMaskGrad.html" title=" " alt="" coords="312,884,512,912"/>
+<area shape="poly" id="edge384_Node000004_Node000051" title=" " alt="" coords="120,3288,123,2822,129,2461,141,2067,160,1677,173,1496,189,1331,208,1187,230,1067,255,978,269,946,284,923,313,904,310,909,288,927,273,949,260,980,235,1069,213,1188,195,1332,179,1497,166,1678,146,2067,134,2461,128,2822,125,3288"/>
+<area shape="rect" id="Node000055" href="$classNcOverR.html" title=" " alt="" coords="373,3372,452,3400"/>
+<area shape="poly" id="edge385_Node000004_Node000055" title=" " alt="" coords="231,3348,286,3358,375,3377,370,3380,285,3364,234,3352"/>
+<area shape="rect" id="Node000056" href="$classOnesFunctor.html" title=" " alt="" coords="361,3424,464,3452"/>
+<area shape="poly" id="edge386_Node000004_Node000056" title=" " alt="" coords="171,3354,227,3383,287,3409,363,3429,359,3432,285,3414,225,3388,174,3359"/>
+<area shape="rect" id="Node000057" href="$classOpFExact.html" title=" " alt="" coords="371,3476,454,3504"/>
+<area shape="poly" id="edge387_Node000004_Node000057" title=" " alt="" coords="152,3358,213,3412,249,3439,287,3461,329,3476,373,3485,368,3488,328,3481,285,3466,246,3443,210,3416,154,3363"/>
+<area shape="rect" id="Node000058" href="$classPotentialBasisFunctor.html" title=" " alt="" coords="331,3528,494,3556"/>
+<area shape="poly" id="edge388_Node000004_Node000058" title=" " alt="" coords="143,3360,170,3398,203,3439,242,3480,287,3513,333,3532,328,3535,284,3518,239,3484,199,3443,166,3401,144,3365"/>
+<area shape="rect" id="Node000059" href="$structQfunc.html" title="the result of the convolution" alt="" coords="383,3580,442,3608"/>
+<area shape="poly" id="edge389_Node000004_Node000059" title=" " alt="" coords="137,3361,162,3409,194,3465,236,3520,260,3544,287,3565,310,3577,335,3585,384,3593,380,3596,334,3590,308,3582,284,3570,257,3548,232,3523,189,3468,157,3412,138,3366"/>
+<area shape="rect" id="Node000060" href="$classRadiusFunctor.html" title=" " alt="" coords="356,3632,469,3660"/>
+<area shape="poly" id="edge390_Node000004_Node000060" title=" " alt="" coords="132,3361,154,3420,185,3490,229,3559,256,3591,287,3617,320,3634,357,3643,353,3646,318,3639,284,3622,253,3594,225,3563,181,3492,149,3422,133,3366"/>
+<area shape="rect" id="Node000061" href="$classRadiusSquareFunctor.html" title=" " alt="" coords="333,3684,492,3712"/>
+<area shape="poly" id="edge391_Node000004_Node000061" title=" " alt="" coords="129,3361,148,3430,178,3514,198,3557,223,3599,253,3637,287,3670,309,3682,335,3692,330,3695,307,3687,284,3674,249,3640,219,3602,193,3560,173,3516,143,3432,130,3367"/>
+<area shape="rect" id="Node000062" href="$classSphere.html" title=" " alt="" coords="379,3736,446,3764"/>
+<area shape="poly" id="edge392_Node000004_Node000062" title=" " alt="" coords="127,3361,143,3440,170,3537,191,3588,217,3637,249,3683,287,3722,308,3735,332,3743,381,3750,377,3753,331,3748,306,3739,284,3726,245,3686,212,3640,186,3590,165,3539,137,3441,127,3367"/>
+<area shape="rect" id="Node000063" href="$classSplitterFunctor.html" title=" " alt="" coords="354,3788,470,3816"/>
+<area shape="poly" id="edge393_Node000004_Node000063" title=" " alt="" coords="125,3362,138,3450,148,3503,163,3561,184,3619,211,3676,245,3728,287,3774,319,3791,356,3800,352,3804,317,3796,284,3778,241,3732,206,3679,179,3621,158,3562,143,3505,132,3450,125,3367"/>
+<area shape="rect" id="Node000064" href="$classVderiv.html" title=" " alt="" coords="381,3840,444,3868"/>
+<area shape="poly" id="edge394_Node000004_Node000064" title=" " alt="" coords="123,3362,133,3458,142,3519,156,3584,176,3650,204,3714,241,3774,287,3826,309,3839,333,3848,382,3854,378,3858,332,3853,306,3844,284,3830,237,3777,200,3717,171,3652,151,3585,137,3520,127,3459,123,3367"/>
+<area shape="rect" id="Node000065" href="$classalpha__functor.html" title=" " alt="" coords="357,3892,468,3920"/>
+<area shape="poly" id="edge395_Node000004_Node000065" title=" " alt="" coords="122,3361,128,3467,136,3534,149,3606,169,3680,198,3753,237,3820,261,3850,287,3878,303,3889,320,3896,359,3905,354,3908,318,3901,300,3893,284,3882,257,3854,233,3823,193,3755,164,3682,144,3607,131,3534,123,3467,122,3367"/>
+<area shape="rect" id="Node000066" href="$classbeta__functor.html" title=" " alt="" coords="361,3944,464,3972"/>
+<area shape="poly" id="edge396_Node000004_Node000066" title=" " alt="" coords="128,3361,150,3491,184,3662,206,3748,230,3825,258,3888,272,3912,287,3930,303,3941,322,3949,362,3958,358,3961,320,3954,301,3946,284,3934,268,3915,253,3890,225,3827,200,3749,179,3663,145,3492,128,3367"/>
+<area shape="rect" id="Node000067" href="$classmadchem_1_1AtomicAttractionFunctor.html" title=" " alt="" coords="310,3996,514,4041"/>
+<area shape="poly" id="edge397_Node000004_Node000067" title=" " alt="" coords="127,3361,149,3501,182,3686,203,3780,228,3865,257,3935,272,3962,288,3982,312,4000,307,4002,284,3986,267,3965,252,3937,223,3867,198,3782,176,3688,143,3502,127,3367"/>
+<area shape="rect" id="Node000068" href="$classmadchem_1_1AtomicBasisFunctor.html" title=" " alt="" coords="301,4064,524,4092"/>
+<area shape="poly" id="edge398_Node000004_Node000068" title=" " alt="" coords="126,3361,144,3515,175,3722,197,3827,223,3922,253,4000,270,4029,288,4051,303,4063,298,4065,284,4055,265,4032,248,4002,217,3924,192,3828,170,3723,139,3515,126,3367"/>
+<area shape="rect" id="Node000069" href="$classmadchem_1_1CorePotentialDerivativeFunctor.html" title=" " alt="" coords="287,4116,538,4161"/>
+<area shape="poly" id="edge399_Node000004_Node000069" title=" " alt="" coords="126,3362,143,3523,174,3745,195,3858,221,3961,252,4045,269,4077,288,4102,302,4114,297,4116,284,4105,265,4080,247,4047,216,3962,190,3859,169,3746,138,3524,126,3367"/>
+<area shape="rect" id="Node000070" href="$classmadchem_1_1MolecularDerivativeFunctor.html" title=" " alt="" coords="299,4185,526,4230"/>
+<area shape="poly" id="edge400_Node000004_Node000070" title=" " alt="" coords="125,3362,141,3536,169,3778,191,3902,217,4016,249,4109,268,4144,288,4171,302,4184,297,4186,284,4175,263,4147,245,4111,212,4017,185,3903,164,3779,135,3536,125,3367"/>
+<area shape="rect" id="Node000071" href="$classmadchem_1_1MolecularGuessDensityFunctor.html" title=" " alt="" coords="288,4255,536,4299"/>
+<area shape="poly" id="edge401_Node000004_Node000071" title=" " alt="" coords="124,3362,138,3548,149,3675,165,3812,186,3947,213,4070,247,4172,266,4211,288,4241,302,4253,297,4255,284,4244,262,4214,242,4174,208,4072,181,3948,160,3812,144,3676,133,3549,124,3367"/>
+<area shape="rect" id="Node000072" href="$classmadchem_1_1MolecularSecondDerivativeFunctor.html" title=" " alt="" coords="310,4324,515,4369"/>
+<area shape="poly" id="edge402_Node000004_Node000072" title=" " alt="" coords="124,3362,136,3561,146,3698,161,3845,182,3991,209,4125,226,4184,244,4235,265,4278,288,4310,312,4329,307,4331,284,4314,260,4281,239,4237,221,4186,204,4127,176,3992,156,3846,141,3698,130,3561,124,3367"/>
+<area shape="rect" id="Node000073" href="$classmadness_1_1BasisFunctions_1_1CartesianGaussian.html" title=" " alt="" coords="320,4393,505,4438"/>
+<area shape="poly" id="edge403_Node000004_Node000073" title=" " alt="" coords="123,3362,133,3573,142,3720,157,3878,177,4036,205,4180,222,4243,242,4299,263,4345,288,4379,303,4392,322,4403,317,4405,300,4397,284,4383,259,4347,237,4301,217,4245,200,4181,172,4036,151,3879,137,3720,128,3573,123,3367"/>
+<area shape="rect" id="Node000074" href="$classmadness_1_1BasisFunctions_1_1SolidHarmonicGaussian.html" title=" " alt="" coords="320,4463,505,4507"/>
+<area shape="poly" id="edge404_Node000004_Node000074" title=" " alt="" coords="123,3361,131,3585,139,3741,152,3911,173,4079,201,4235,219,4303,239,4362,262,4411,288,4449,303,4462,322,4472,317,4475,300,4466,284,4452,257,4414,234,4364,214,4304,196,4236,167,4080,147,3911,134,3741,126,3585,123,3367"/>
+<area shape="rect" id="Node000075" href="$classmadness_1_1CoreOrbitalDerivativeFunctor.html" title="Functor for evaluating the derivative of a core orbital for a given atom in a molecule." alt="" coords="297,4532,528,4577"/>
+<area shape="poly" id="edge405_Node000004_Node000075" title=" " alt="" coords="123,3361,129,3597,136,3763,148,3943,168,4124,197,4289,215,4362,236,4425,261,4478,288,4518,301,4530,296,4532,284,4521,256,4481,231,4427,210,4363,192,4290,163,4124,143,3944,130,3763,123,3597,123,3367"/>
+<area shape="rect" id="Node000076" href="$classmadness_1_1CoreOrbitalFunctor.html" title="Functor for evaluating a core orbital of a specific atom in a molecule." alt="" coords="307,4600,518,4628"/>
+<area shape="poly" id="edge406_Node000004_Node000076" title=" " alt="" coords="125,3361,146,3627,180,4017,203,4213,229,4386,257,4517,272,4561,288,4587,309,4603,304,4606,284,4591,267,4563,252,4519,223,4387,198,4214,175,4017,141,3627,125,3367"/>
+<area shape="rect" id="Node000077" href="$classmadness_1_1DipoleFunctor.html" title="A MADNESS functor to compute either x, y, or z." alt="" coords="323,4652,502,4680"/>
+<area shape="poly" id="edge407_Node000004_Node000077" title=" " alt="" coords="125,3361,145,3635,179,4042,201,4247,227,4428,256,4565,272,4610,288,4638,304,4651,325,4661,320,4663,301,4655,284,4641,267,4613,251,4566,222,4429,196,4248,174,4042,140,3636,125,3366"/>
+<area shape="rect" id="Node000078" href="$classmadness_1_1FermiNuclearDensityFunctor.html" title="Functor representing the Fermi nuclear density distribution for a given atom." alt="" coords="300,4704,525,4749"/>
+<area shape="poly" id="edge408_Node000004_Node000078" title=" " alt="" coords="125,3362,145,3646,179,4068,201,4281,227,4470,256,4613,272,4661,288,4690,302,4703,297,4705,284,4693,267,4663,251,4614,222,4471,196,4282,174,4068,140,3646,125,3367"/>
+<area shape="rect" id="Node000079" href="$classmadness_1_1GaussianNuclearDensityPotentialFunctor.html" title="Functor for evaluating the Coulomb potential of all nuclei of a molecule; nuclei are represented by p..." alt="" coords="313,4773,512,4818"/>
+<area shape="poly" id="edge409_Node000004_Node000079" title=" " alt="" coords="125,3362,144,3658,177,4102,199,4328,225,4527,255,4678,271,4729,288,4759,315,4780,311,4782,284,4763,266,4731,250,4679,220,4527,194,4328,171,4103,138,3659,125,3367"/>
+<area shape="rect" id="Node000080" href="$classmadness_1_1MolecularCorePotentialFunctor.html" title="Functor for evaluating the molecular core potential at a given point in space." alt="" coords="292,4843,532,4887"/>
+<area shape="poly" id="edge410_Node000004_Node000080" title=" " alt="" coords="124,3362,143,3671,175,4137,197,4374,223,4584,238,4671,254,4743,270,4796,288,4829,301,4841,296,4843,284,4832,265,4798,248,4744,233,4672,218,4584,191,4375,169,4138,137,3671,124,3367"/>
+<area shape="rect" id="Node000081" href="$classmadness_1_1MolecularPotentialFunctor.html" title="Functor for evaluating the nuclear attraction potential of a molecule at a given point." alt="" coords="307,4912,518,4957"/>
+<area shape="poly" id="edge411_Node000004_Node000081" title=" " alt="" coords="124,3362,141,3683,172,4172,195,4421,221,4640,236,4732,252,4808,270,4864,288,4898,309,4916,304,4918,284,4901,265,4866,247,4809,231,4733,216,4641,189,4421,167,4172,136,3684,124,3367"/>
+<area shape="rect" id="Node000082" href="$classmadness_1_1MomentFunctor.html" title="A MADNESS functor to compute the cartesian moment x^i * y^j * z^k (i, j, k integer and &gt;= 0)." alt="" coords="317,4980,508,5008"/>
+<area shape="poly" id="edge412_Node000004_Node000082" title=" " alt="" coords="124,3361,139,3696,168,4208,190,4468,217,4699,233,4795,250,4874,268,4932,288,4967,301,4979,319,4988,315,4990,299,4983,284,4971,263,4934,244,4875,227,4796,212,4699,185,4469,163,4208,134,3696,124,3367"/>
+<area shape="rect" id="Node000083" href="$classmadness_1_1NuclearCorrelationFactor_1_1RX__functor.html" title="compute the derivative of R wrt the displacement of atom A, coord axis" alt="" coords="307,5032,518,5077"/>
+<area shape="poly" id="edge413_Node000004_Node000083" title=" " alt="" coords="124,3362,139,3705,169,4232,191,4501,218,4739,233,4838,250,4920,268,4981,288,5018,309,5036,304,5038,284,5021,263,4983,245,4921,228,4839,212,4739,185,4501,164,4232,134,3705,124,3367"/>
+<area shape="rect" id="Node000084" href="$classmadness_1_1NuclearCorrelationFactor_1_1R__functor.html" title=" " alt="" coords="307,5101,518,5146"/>
+<area shape="poly" id="edge414_Node000004_Node000084" title=" " alt="" coords="124,3362,138,3717,150,3981,167,4266,188,4547,216,4796,231,4899,249,4985,267,5049,288,5087,309,5105,304,5107,284,5091,263,5051,243,4986,226,4900,210,4796,183,4548,161,4267,145,3981,133,3717,124,3367"/>
+<area shape="rect" id="Node000085" href="$classmadness_1_1NuclearCorrelationFactor_1_1U1X__functor.html" title="compute the derivative of U1 wrt the displacement of atom A, coord axis" alt="" coords="307,5171,518,5215"/>
+<area shape="poly" id="edge415_Node000004_Node000085" title=" " alt="" coords="124,3361,137,3729,149,4004,165,4301,186,4593,214,4852,230,4961,247,5050,267,5116,288,5157,309,5175,304,5177,284,5160,262,5118,242,5051,224,4961,208,4853,181,4594,159,4301,143,4004,132,3730,124,3367"/>
+<area shape="rect" id="Node000086" href="$classmadness_1_1NuclearCorrelationFactor_1_1U1__atomic__functor.html" title="U1 functor for a specific atom." alt="" coords="307,5240,518,5285"/>
+<area shape="poly" id="edge416_Node000004_Node000086" title=" " alt="" coords="124,3361,136,3741,147,4026,163,4335,184,4639,212,4909,228,5022,246,5115,266,5184,288,5226,309,5244,304,5246,284,5229,261,5186,241,5116,223,5023,206,4910,179,4640,157,4336,142,4026,131,3742,123,3367"/>
+<area shape="rect" id="Node000087" href="$classmadness_1_1NuclearCorrelationFactor_1_1U1__dot__U1__functor.html" title="functor for a local U1 dot U1 potential" alt="" coords="307,5309,518,5354"/>
+<area shape="poly" id="edge417_Node000004_Node000087" title=" " alt="" coords="123,3361,135,3754,145,4049,161,4370,182,4686,210,4966,226,5083,245,5180,265,5252,276,5277,288,5295,309,5314,304,5315,284,5299,272,5280,260,5254,239,5181,221,5084,204,4967,176,4686,155,4370,140,4049,130,3754,123,3367"/>
+<area shape="rect" id="Node000088" href="$classmadness_1_1NuclearCorrelationFactor_1_1U1__functor.html" title="functor for the local part of the U1 potential – NOTE THE SIGN" alt="" coords="307,5379,518,5423"/>
+<area shape="poly" id="edge418_Node000004_Node000088" title=" " alt="" coords="123,3362,134,3767,144,4073,159,4405,180,4733,208,5023,224,5144,243,5245,265,5319,276,5346,288,5365,309,5383,304,5385,284,5368,271,5348,260,5321,238,5246,219,5145,202,5024,174,4733,153,4405,139,4073,129,3767,123,3367"/>
+<area shape="rect" id="Node000089" href="$classmadness_1_1NuclearCorrelationFactor_1_1U2X__functor.html" title="compute the derivative of U2 wrt the displacement of atom A" alt="" coords="307,5448,518,5493"/>
+<area shape="poly" id="edge419_Node000004_Node000089" title=" " alt="" coords="123,3362,133,3779,142,4095,157,4439,177,4778,206,5080,223,5205,242,5309,264,5387,276,5415,288,5434,309,5452,304,5454,284,5437,271,5417,259,5389,237,5311,217,5206,200,5080,172,4779,151,4439,137,4095,128,3779,123,3367"/>
+<area shape="rect" id="Node000090" href="$classmadness_1_1NuclearCorrelationFactor_1_1U2__atomic__functor.html" title="U2 functor for a specific atom." alt="" coords="307,5517,518,5562"/>
+<area shape="poly" id="edge420_Node000004_Node000090" title=" " alt="" coords="123,3362,132,3791,141,4117,155,4473,175,4824,204,5136,221,5267,241,5374,263,5455,275,5483,288,5503,309,5522,304,5523,284,5507,270,5486,258,5456,236,5375,216,5268,198,5137,170,4825,149,4473,135,4117,127,3791,123,3367"/>
+<area shape="rect" id="Node000091" href="$classmadness_1_1NuclearCorrelationFactor_1_1U2__functor.html" title=" " alt="" coords="307,5587,518,5631"/>
+<area shape="poly" id="edge421_Node000004_Node000091" title=" " alt="" coords="123,3361,131,3803,139,4140,153,4507,173,4870,202,5193,219,5328,239,5439,262,5522,275,5552,288,5573,309,5591,304,5593,284,5576,270,5554,257,5524,234,5440,214,5329,196,5194,168,4871,147,4508,134,4140,126,3803,123,3367"/>
+<area shape="rect" id="Node000092" href="$classmadness_1_1NuclearCorrelationFactor_1_1U3X__functor.html" title="compute the derivative of U3 wrt the displacement of atom A, coord axis" alt="" coords="307,5656,518,5701"/>
+<area shape="poly" id="edge422_Node000004_Node000092" title=" " alt="" coords="123,3362,130,3815,138,4163,151,4542,171,4917,200,5250,217,5389,238,5504,262,5590,274,5621,288,5642,309,5660,304,5662,284,5645,270,5623,257,5592,233,5505,212,5390,194,5250,166,4917,146,4542,132,4163,125,3815,123,3367"/>
+<area shape="rect" id="Node000093" href="$classmadness_1_1NuclearCorrelationFactor_1_1U3__atomic__functor.html" title="U3 functor for a specific atom." alt="" coords="307,5725,518,5770"/>
+<area shape="poly" id="edge423_Node000004_Node000093" title=" " alt="" coords="123,3361,129,3827,136,4185,149,4576,169,4963,198,5306,216,5450,237,5569,261,5658,274,5689,288,5711,309,5730,304,5731,284,5715,269,5692,256,5659,232,5570,210,5451,192,5307,163,4963,144,4576,131,4185,124,3827,123,3367"/>
+<area shape="rect" id="Node000094" href="$classmadness_1_1NuclearCorrelationFactor_1_1U3__functor.html" title=" " alt="" coords="307,5795,518,5839"/>
+<area shape="poly" id="edge424_Node000004_Node000094" title=" " alt="" coords="123,3362,128,3839,135,4208,147,4611,167,5009,180,5194,196,5363,214,5511,235,5634,260,5725,274,5758,288,5781,309,5799,304,5801,284,5784,269,5760,255,5727,230,5635,209,5512,190,5364,175,5195,161,5009,142,4611,129,4208,123,3839,123,3367"/>
+<area shape="rect" id="Node000095" href="$classmadness_1_1NuclearCorrelationFactor_1_1square__times__V__derivative__functor.html" title=" " alt="" coords="290,5864,535,5925"/>
+<area shape="poly" id="edge425_Node000004_Node000095" title=" " alt="" coords="123,3362,129,3851,135,4229,148,4643,167,5053,196,5418,215,5571,236,5697,260,5792,274,5826,288,5850,299,5862,294,5864,284,5853,269,5828,255,5794,231,5698,209,5572,191,5418,162,5053,142,4643,130,4229,123,3851,123,3367"/>
+<area shape="rect" id="Node000096" href="$classmadness_1_1NuclearCorrelationFactor_1_1square__times__V__functor.html" title=" " alt="" coords="300,1092,525,1137"/>
+<area shape="poly" id="edge426_Node000004_Node000096" title=" " alt="" coords="120,3288,127,2862,136,2536,149,2180,170,1829,198,1517,216,1386,236,1278,258,1197,270,1168,284,1147,301,1134,298,1139,288,1151,275,1171,263,1199,241,1280,221,1387,204,1517,175,1829,155,2180,141,2536,132,2862,126,3289"/>
+<area shape="rect" id="Node000097" href="$classmadness_1_1NuclearDensityFunctor.html" title="Default functor for evaluating nuclear density at a given point in space." alt="" coords="294,1160,530,1188"/>
+<area shape="poly" id="edge427_Node000004_Node000097" title=" " alt="" coords="120,3288,126,2869,135,2550,148,2202,169,1860,197,1556,215,1429,235,1324,258,1246,270,1218,284,1198,299,1186,297,1191,288,1201,275,1220,263,1248,240,1326,220,1430,202,1556,174,1860,154,2202,140,2550,132,2869,126,3288"/>
+<area shape="rect" id="Node000098" href="$classmadness_1_1ProjRLMDerivativeFunctor.html" title=" " alt="" coords="308,1212,517,1257"/>
+<area shape="poly" id="edge428_Node000004_Node000098" title=" " alt="" coords="121,3288,129,2883,138,2575,153,2239,174,1909,202,1615,219,1492,238,1391,259,1315,271,1287,284,1267,309,1249,306,1254,288,1271,276,1290,264,1316,243,1392,224,1493,207,1616,179,1909,158,2240,144,2575,134,2883,126,3289"/>
+<area shape="rect" id="Node000099" href="$classmadness_1_1ProjRLMFunctor.html" title=" " alt="" coords="318,1280,507,1308"/>
+<area shape="poly" id="edge429_Node000004_Node000099" title=" " alt="" coords="121,3289,128,2892,138,2591,152,2264,173,1942,201,1656,218,1537,237,1438,259,1365,271,1338,284,1319,299,1306,319,1298,316,1302,302,1311,288,1323,276,1341,264,1366,243,1440,223,1538,206,1657,178,1942,158,2264,143,2591,134,2892,126,3289"/>
+<area shape="rect" id="Node000100" href="$classmadness_1_1SAPFunctor.html" title="Functor for evaluating a smoothed atomic potential, supporting open and periodic boundary conditions." alt="" coords="331,1332,494,1360"/>
+<area shape="poly" id="edge430_Node000004_Node000100" title=" " alt="" coords="121,3288,129,2900,139,2607,154,2288,174,1975,202,1697,219,1581,238,1485,260,1414,271,1388,284,1370,305,1354,332,1345,329,1349,307,1358,288,1373,276,1391,265,1416,243,1487,224,1582,208,1698,180,1975,159,2289,144,2607,134,2900,126,3288"/>
+<area shape="rect" id="Node000101" href="$structmadness_1_1Solver_1_1GuessDensity.html" title=" " alt="" coords="325,1384,500,1429"/>
+<area shape="poly" id="edge431_Node000004_Node000101" title=" " alt="" coords="121,3289,131,2914,142,2632,158,2325,179,2023,207,1756,223,1644,241,1552,261,1482,284,1439,302,1423,326,1413,323,1418,305,1428,288,1443,266,1484,246,1553,228,1645,212,1757,184,2024,163,2325,147,2632,136,2914,126,3289"/>
+<area shape="rect" id="Node000102" href="$classmadness_1_1VLocalDerivativeFunctor.html" title=" " alt="" coords="313,1453,512,1498"/>
+<area shape="poly" id="edge432_Node000004_Node000102" title=" " alt="" coords="121,3288,132,2925,144,2653,160,2359,181,2069,209,1812,225,1705,242,1617,262,1550,284,1509,313,1488,311,1492,288,1512,267,1552,248,1618,230,1706,214,1813,187,2070,165,2359,149,2654,138,2925,126,3288"/>
+<area shape="rect" id="Node000103" href="$classmadness_1_1VLocalFunctor.html" title=" " alt="" coords="323,1522,502,1550"/>
+<area shape="poly" id="edge433_Node000004_Node000103" title=" " alt="" coords="121,3288,132,2934,143,2669,159,2383,181,2101,208,1852,224,1748,242,1663,262,1599,284,1559,301,1545,324,1537,321,1541,304,1550,288,1563,267,1601,247,1664,229,1749,213,1853,186,2102,165,2383,149,2669,137,2934,126,3288"/>
+<area shape="rect" id="Node000104" href="$classmadness_1_1WignerSeitzPotentialFunctor.html" title="Functor for evaluating the Wigner&#45;Seitz potential in a simulation cell." alt="" coords="300,1573,524,1618"/>
+<area shape="poly" id="edge434_Node000004_Node000104" title=" " alt="" coords="121,3288,134,2947,163,2419,185,2150,212,1911,228,1811,245,1729,263,1667,284,1629,301,1615,298,1620,288,1632,268,1669,250,1730,233,1812,217,1912,191,2150,169,2419,139,2947,127,3289"/>
+<area shape="rect" id="Node000105" href="$structmadness_1_1asymptotic__slater.html" title=" " alt="" coords="332,1643,493,1687"/>
+<area shape="poly" id="edge435_Node000004_Node000105" title=" " alt="" coords="121,3288,135,2959,166,2453,187,2196,214,1968,230,1872,246,1794,264,1735,284,1698,305,1680,333,1670,330,1674,308,1685,288,1701,269,1737,251,1795,235,1873,220,1968,193,2196,171,2454,141,2959,127,3288"/>
+<area shape="rect" id="Node000106" href="$classmadness_1_1atomic__attraction.html" title=" " alt="" coords="311,1711,514,1739"/>
+<area shape="poly" id="edge436_Node000004_Node000106" title=" " alt="" coords="121,3288,135,2968,165,2478,187,2228,214,2008,229,1916,246,1840,264,1783,284,1749,311,1731,309,1735,288,1752,269,1786,251,1842,234,1917,219,2009,192,2229,170,2478,140,2968,127,3289"/>
+<area shape="rect" id="Node000107" href="$classmadness_1_1guessfactory_1_1GaussFunctor.html" title=" " alt="" coords="326,1763,498,1807"/>
+<area shape="poly" id="edge437_Node000004_Node000107" title=" " alt="" coords="122,3288,137,2981,169,2513,191,2276,218,2066,233,1979,248,1906,265,1852,284,1818,302,1802,327,1792,324,1796,305,1806,288,1821,270,1854,254,1907,238,1980,223,2067,197,2277,174,2514,143,2981,127,3288"/>
+<area shape="rect" id="Node000108" href="$classmadness_1_1guessfactory_1_1PlaneWaveFunctor.html" title="creates a plane&#45;wave: sin (or cos) with argument (npi/L*x)" alt="" coords="326,1832,498,1877"/>
+<area shape="poly" id="edge438_Node000004_Node000108" title=" " alt="" coords="122,3288,138,2993,171,2548,194,2323,220,2123,250,1971,266,1919,284,1887,302,1871,327,1861,324,1866,305,1876,288,1891,271,1921,255,1972,225,2124,199,2323,177,2549,144,2994,127,3288"/>
+<area shape="rect" id="Node000109" href="$classmadness_1_1guessfactory_1_1PolynomialFunctor.html" title="Project a general 3D polynomial to the MRA Grid." alt="" coords="326,1901,498,1946"/>
+<area shape="poly" id="edge439_Node000004_Node000109" title=" " alt="" coords="122,3288,140,3006,173,2583,196,2369,222,2180,251,2036,267,1987,284,1957,302,1941,327,1931,324,1935,305,1945,288,1960,272,1989,256,2037,227,2181,201,2370,179,2583,145,3006,128,3288"/>
+<area shape="rect" id="Node000111" href="$structmadness_1_1harmonic__potential__boxed.html" title="functor for the diamagnetic term in a box" alt="" coords="305,1971,520,2015"/>
+<area shape="poly" id="edge441_Node000004_Node000111" title=" " alt="" coords="122,3289,141,3020,176,2619,198,2416,224,2237,252,2101,268,2055,284,2026,306,2009,304,2014,288,2029,272,2057,257,2102,229,2238,203,2417,181,2619,146,3020,128,3289"/>
+<area shape="rect" id="Node000112" href="$structncf.html" title=" " alt="" coords="392,2039,433,2067"/>
+<area shape="poly" id="edge442_Node000004_Node000112" title=" " alt="" coords="119,3289,120,3046,126,2871,137,2682,157,2492,186,2318,205,2242,228,2175,254,2120,284,2078,308,2060,338,2051,367,2048,393,2049,389,2053,367,2053,339,2056,311,2065,288,2082,258,2123,233,2177,211,2243,191,2319,162,2493,143,2682,131,2871,126,3046,125,3289"/>
+<area shape="rect" id="Node000113" href="$classslymer_1_1Gaussian__Functor.html" title=" " alt="" coords="318,2091,507,2119"/>
+<area shape="poly" id="edge443_Node000004_Node000113" title=" " alt="" coords="120,3288,122,3055,128,2887,140,2706,160,2525,189,2359,208,2286,230,2223,255,2170,284,2130,299,2117,319,2109,316,2114,302,2122,288,2133,260,2173,235,2225,213,2288,195,2360,166,2526,146,2706,134,2888,127,3055,125,3289"/>
+<area shape="rect" id="Node000114" href="$structstepfunction.html" title=" " alt="" coords="361,2143,464,2171"/>
+<area shape="poly" id="edge444_Node000004_Node000114" title=" " alt="" coords="120,3288,124,3063,131,2904,144,2731,164,2558,193,2400,211,2331,232,2270,256,2220,284,2182,300,2169,320,2160,363,2153,359,2157,321,2165,303,2173,288,2186,261,2223,237,2272,216,2332,198,2401,169,2559,149,2731,136,2904,129,3064,125,3289"/>
+<area shape="rect" id="Node000115" href="$classuexact.html" title=" " alt="" coords="380,2195,445,2223"/>
+<area shape="poly" id="edge445_Node000004_Node000115" title=" " alt="" coords="120,3288,125,3073,133,2920,147,2755,167,2591,196,2441,213,2375,234,2318,257,2270,284,2234,305,2218,330,2209,381,2205,378,2208,331,2214,308,2223,288,2238,262,2273,239,2320,219,2377,201,2442,172,2592,152,2756,139,2920,131,3073,126,3289"/>
+<area shape="rect" id="Node000014" href="$classConstantSphere.html" title="The constant on a sphere problem." alt="" coords="648,2742,772,2770"/>
+<area shape="poly" id="edge363_Node000013_Node000014" title=" " alt="" coords="499,2690,540,2701,564,2714,588,2727,650,2744,646,2747,586,2731,562,2719,538,2706,502,2694"/>
+<area shape="rect" id="Node000015" href="$classCosineSphere.html" title="The cos(theta) on a sphere problem." alt="" coords="655,2586,765,2614"/>
+<area shape="poly" id="edge364_Node000013_Node000015" title=" " alt="" coords="498,2660,538,2648,562,2636,586,2624,656,2607,653,2611,588,2629,564,2641,540,2653,502,2663"/>
+<area shape="rect" id="Node000016" href="$classInhomoConstantSphere.html" title="The constant on a sphere problem, with inhomogeneity." alt="" coords="624,2638,797,2666"/>
+<area shape="poly" id="edge365_Node000013_Node000016" title=" " alt="" coords="499,2668,625,2657,621,2661,502,2672"/>
+<area shape="rect" id="Node000017" href="$classY20Sphere.html" title="The Y_2^0 on a sphere problem." alt="" coords="665,2690,755,2718"/>
+<area shape="poly" id="edge366_Node000013_Node000017" title=" " alt="" coords="499,2683,667,2698,663,2701,502,2687"/>
+<area shape="rect" id="Node000110" href="$classmadness_1_1guessfactory_1_1PolynomialTrigonometricsFunctor.html" title=" " alt="" coords="587,1901,833,1946"/>
+<area shape="poly" id="edge440_Node000109_Node000110" title=" " alt="" coords="512,1922,589,1922,585,1925,516,1926"/>
+<area shape="rect" id="Node000021" href="$classmadness_1_1FunctionFunctorInterface.html" title=" " alt="" coords="23,6276,220,6321"/>
+<area shape="poly" id="edge452_Node000021_Node000020" title=" " alt="" coords="129,6260,147,6199,178,6125,199,6087,223,6050,251,6016,284,5987,322,5970,319,5974,287,5991,255,6020,227,6053,203,6089,183,6127,152,6201,134,6262"/>
+<area shape="rect" id="Node000022" href="$classmadness_1_1TwoElectronInterface.html" title=" " alt="" coords="300,6396,524,6441"/>
+<area shape="poly" id="edge446_Node000021_Node000022" title=" " alt="" coords="173,6326,228,6355,287,6381,322,6394,317,6396,285,6386,226,6359,174,6331"/>
+<area shape="rect" id="Node000026" href="$classmadness_1_1TwoElectronInterface.html" title=" " alt="" coords="300,6465,524,6510"/>
+<area shape="poly" id="edge450_Node000021_Node000026" title=" " alt="" coords="150,6330,210,6392,247,6424,287,6451,313,6464,308,6465,284,6455,244,6428,206,6396,150,6335"/>
+<area shape="rect" id="Node000028" href="$classOscillatory.html" title=" " alt="" coords="334,6534,491,6562"/>
+<area shape="poly" id="edge453_Node000021_Node000028" title=" " alt="" coords="139,6332,164,6378,196,6429,238,6479,287,6520,310,6531,336,6541,331,6542,308,6536,284,6525,234,6482,192,6432,159,6380,139,6338"/>
+<area shape="rect" id="Node000029" href="$classmadness_1_1DomainMaskSDFFunctor.html" title="Framework for combining a signed distance function (sdf) with a domain mask to produce MADNESS functi..." alt="" coords="288,6001,536,6046"/>
+<area shape="poly" id="edge454_Node000021_Node000029" title=" " alt="" coords="135,6261,158,6214,191,6158,233,6103,257,6078,284,6056,307,6045,304,6049,287,6061,261,6082,237,6107,195,6161,163,6216,140,6262"/>
+<area shape="rect" id="Node000030" href="$structmadness_1_1ScalingFunctionFunctor_3_01NDIM_00_01std_1_1enable__if__t_3_01std_1_1greater_02_03_07NDIM_00_011_08_4_01_4.html" title=" " alt="" coords="291,6070,534,6132"/>
+<area shape="poly" id="edge455_Node000021_Node000030" title=" " alt="" coords="149,6263,207,6201,244,6169,284,6141,309,6130,305,6134,287,6146,248,6174,211,6205,153,6266"/>
+<area shape="rect" id="Node000031" href="$classmadness_1_1int__factor__functor.html" title="Functor for the correction factor, which is multiplied with the exchange correlation potential." alt="" coords="337,6156,488,6201"/>
+<area shape="poly" id="edge456_Node000021_Node000031" title=" " alt="" coords="172,6266,226,6237,285,6211,339,6194,335,6198,287,6215,228,6242,176,6270"/>
+<area shape="rect" id="Node000032" href="$classmadness_1_1lr__pot__functor.html" title="Functor for the 1/r potential to induce the correct asymptotic behaviour of the exchange correlation ..." alt="" coords="323,6276,502,6321"/>
+<area shape="poly" id="edge457_Node000021_Node000032" title=" " alt="" coords="235,6296,325,6297,320,6300,237,6301"/>
+<area shape="rect" id="Node000033" href="$classxc__functor.html" title="Functor for the exchange correlation potential." alt="" coords="335,6344,490,6372"/>
+<area shape="poly" id="edge458_Node000021_Node000033" title=" " alt="" coords="234,6320,286,6330,341,6343,336,6345,285,6336,236,6325"/>
+<area shape="rect" id="Node000023" href="$classmadness_1_1BSHFunctionInterface.html" title="a function like f(x) = exp(&#45;mu x)/x" alt="" coords="596,6331,824,6359"/>
+<area shape="poly" id="edge447_Node000022_Node000023" title=" " alt="" coords="510,6389,586,6369,643,6358,638,6361,588,6374,512,6394"/>
+<area shape="rect" id="Node000024" href="$classmadness_1_1SlaterF12Interface.html" title="a function like f(x) = (1 &#45; exp(&#45;mu x))/(2 gamma)" alt="" coords="606,6383,814,6411"/>
+<area shape="poly" id="edge448_Node000022_Node000024" title=" " alt="" coords="539,6407,608,6403,603,6405,541,6412"/>
+<area shape="rect" id="Node000025" href="$classmadness_1_1SlaterFunctionInterface.html" title="a function like f(x)=exp(&#45;mu x)" alt="" coords="590,6435,830,6463"/>
+<area shape="poly" id="edge449_Node000022_Node000025" title=" " alt="" coords="539,6429,592,6436,587,6437,541,6434"/>
+<area shape="rect" id="Node000027" href="$classmadness_1_1ElectronRepulsionInterface.html" title="a function like f(x)=1/x" alt="" coords="608,6487,813,6531"/>
+<area shape="poly" id="edge451_Node000026_Node000027" title=" " alt="" coords="539,6494,610,6501,604,6502,540,6499"/>
+<area shape="rect" id="Node000037" href="$classmadness_1_1FunctionFunctorInterface.html" title=" " alt="" coords="5,6655,238,6699"/>
+<area shape="poly" id="edge460_Node000037_Node000036" title=" " alt="" coords="130,6639,156,6549,193,6435,237,6330,261,6289,284,6262,307,6248,333,6239,383,6235,379,6238,334,6244,309,6252,287,6266,265,6292,242,6332,198,6437,161,6550,135,6641"/>
+<area shape="rect" id="Node000038" href="$structExactSpinor.html" title=" " alt="" coords="363,6794,462,6822"/>
+<area shape="poly" id="edge459_Node000037_Node000038" title=" " alt="" coords="164,6707,221,6745,287,6779,325,6791,365,6802,360,6801,324,6796,285,6783,219,6749,163,6712"/>
+<area shape="rect" id="Node000039" href="$classPWFunctor.html" title=" " alt="" coords="367,6586,458,6614"/>
+<area shape="poly" id="edge461_Node000037_Node000039" title=" " alt="" coords="205,6647,285,6624,369,6607,364,6609,286,6629,207,6652"/>
+<area shape="rect" id="Node000040" href="$classmadness_1_1WSTAtomicBasisFunctor.html" title=" " alt="" coords="290,6638,535,6666"/>
+<area shape="poly" id="edge462_Node000037_Node000040" title=" " alt="" coords="252,6663,292,6661,287,6663,254,6668"/>
+<area shape="rect" id="Node000041" href="$structmadness_1_1Znemo_1_1p__orbital.html" title=" " alt="" coords="313,6690,512,6718"/>
+<area shape="poly" id="edge463_Node000037_Node000041" title=" " alt="" coords="253,6686,315,6694,310,6695,253,6692"/>
+<area shape="rect" id="Node000042" href="$structmadness_1_1Znemo_1_1s__orbital.html" title=" " alt="" coords="313,6742,512,6770"/>
+<area shape="poly" id="edge464_Node000037_Node000042" title=" " alt="" coords="204,6702,286,6726,340,6741,334,6741,285,6732,204,6707"/>
+<area shape="rect" id="Node000048" href="$classMolecularMaskBase.html" title=" " alt="" coords="45,963,198,991"/>
+<area shape="poly" id="edge465_Node000048_Node000047" title=" " alt="" coords="211,967,347,954,343,958,215,971"/>
+<area shape="poly" id="edge466_Node000048_Node000049" title=" " alt="" coords="211,983,287,990,283,993,215,987"/>
+<area shape="poly" id="edge467_Node000048_Node000050" title=" " alt="" coords="178,994,286,1025,340,1038,336,1042,285,1030,181,998"/>
+<area shape="poly" id="edge468_Node000048_Node000051" title=" " alt="" coords="176,956,285,922,339,911,335,915,286,928,180,959"/>
+</map>
