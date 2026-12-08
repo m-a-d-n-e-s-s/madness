@@ -1,0 +1,23 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+#
+# Files that may lack copyright or license information while a licensing
+# decision is pending (see RELICENSING-TODO.md). The REUSE check in
+# .github/workflows/reuse.yml fails for any other file without that
+# information. Remove a file from this list once it is labeled.
+
+# Slymer, CC-BY-NC-4.0 (RELICENSING-TODO.md, item 1)
+src/madness/chem/ESInterface.h
+src/madness/chem/NWChem.cc
+src/madness/chem/NWChem.h
+src/madness/chem/basis.h
+src/madness/chem/gaussian.cc
+src/madness/chem/gaussian.h
+src/madness/chem/polynomial.cc
+src/madness/chem/polynomial.h
+
+# AIP LaTeX styles (RELICENSING-TODO.md, item 2)
+doc/Latex/apps/nemo_mp2/aip.sty
+doc/Latex/apps/nemo_mp2/aip.bst

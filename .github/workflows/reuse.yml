@@ -1,0 +1,78 @@
+# This file is part of MADNESS.
+#
+# SPDX-FileCopyrightText: The MADNESS developers
+# SPDX-License-Identifier: MIT
+
+# Check that every file carries copyright and license information
+# (https://reuse.software). Files whose licensing is still being decided are
+# listed in .github/reuse-pending.txt and are the only ones allowed to lack it.
+
+name: REUSE compliance
+
+on:
+  push:
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  reuse:
+    name: reuse lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install reuse
+        run: pipx install reuse==6.3.0
+
+      - name: Run reuse lint
+        run: |
+          # human-readable report in the log; the JSON report decides pass/fail
+          reuse lint || true
+          reuse lint --json > "$RUNNER_TEMP/reuse-report.json" || true
+
+      - name: Check report against pending list
+        run: |
+          REUSE_REPORT="$RUNNER_TEMP/reuse-report.json" python3 - <<'EOF'
+          import json, os, sys
+
+          report = json.load(open(os.environ["REUSE_REPORT"]))
+          pending = {
+              line.strip()
+              for line in open(".github/reuse-pending.txt")
+              if line.strip() and not line.startswith("#")
+          }
+
+          failures = []
+          for kind, entries in report["non_compliant"].items():
+              if not entries:
+                  continue
+              if kind in ("missing_copyright_info", "missing_licensing_info"):
+                  paths = [e["path"] if isinstance(e, dict) else e for e in entries]
+                  new = sorted(set(paths) - pending)
+                  if new:
+                      failures.append((kind, new))
+              else:
+                  failures.append((kind, entries))
+
+          missing = set()
+          for kind in ("missing_copyright_info", "missing_licensing_info"):
+              for e in report["non_compliant"].get(kind) or []:
+                  missing.add(e["path"] if isinstance(e, dict) else e)
+          for path in sorted(pending - missing):
+              print(f"::warning file=.github/reuse-pending.txt::{path} is now "
+                    "labeled; remove it from .github/reuse-pending.txt")
+
+          if failures:
+              for kind, entries in failures:
+                  print(f"::error::REUSE {kind.replace('_', ' ')}:")
+                  for e in entries:
+                      print(f"  {e}")
+              print("\nAdd an SPDX header to each new file (see CONTRIBUTING.md), "
+                    "or an entry in REUSE.toml for files that cannot hold one.")
+              sys.exit(1)
+          print(f"REUSE check passed ({len(pending)} files pending a licensing "
+                "decision, see RELICENSING-TODO.md).")
+          EOF
