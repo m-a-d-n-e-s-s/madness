@@ -35,10 +35,79 @@
 /// \file misc.h
 /// \brief Header to declare stuff which has not yet found a home
 
+#include <bit>
+#include <complex>
+#include <cstdint>
 #include <iostream>
+#include <limits>
 #include <string>
+#include <type_traits>
 
 namespace madness {
+    /// True if `x` is finite (neither NaN nor +/-Inf).
+    /// Inspects IEEE-754 bits directly so `-ffast-math` / `-ffinite-math-only`
+    /// cannot fold the check to `true`.
+    inline constexpr bool is_finite(double x) noexcept {
+        static_assert(std::numeric_limits<double>::is_iec559 &&
+                      sizeof(double) == sizeof(std::uint64_t));
+        constexpr std::uint64_t exp_mask = 0x7ff0000000000000ULL;
+        return (std::bit_cast<std::uint64_t>(x) & exp_mask) != exp_mask;
+    }
+
+    inline constexpr bool is_finite(float x) noexcept {
+        static_assert(std::numeric_limits<float>::is_iec559 &&
+                      sizeof(float) == sizeof(std::uint32_t));
+        constexpr std::uint32_t exp_mask = 0x7f800000U;
+        return (std::bit_cast<std::uint32_t>(x) & exp_mask) != exp_mask;
+    }
+
+    template <typename T>
+    inline constexpr bool is_finite(const std::complex<T>& z) noexcept {
+        return is_finite(z.real()) && is_finite(z.imag());
+    }
+
+    /// True if `x` is NaN, even under `-ffast-math` / `-ffinite-math-only`.
+    inline constexpr bool is_nan(double x) noexcept {
+        static_assert(std::numeric_limits<double>::is_iec559 &&
+                      sizeof(double) == sizeof(std::uint64_t));
+        constexpr std::uint64_t exp_mask = 0x7ff0000000000000ULL;
+        constexpr std::uint64_t mag_mask = 0x7fffffffffffffffULL;
+        return (std::bit_cast<std::uint64_t>(x) & mag_mask) > exp_mask;
+    }
+
+    inline constexpr bool is_nan(float x) noexcept {
+        static_assert(std::numeric_limits<float>::is_iec559 &&
+                      sizeof(float) == sizeof(std::uint32_t));
+        constexpr std::uint32_t exp_mask = 0x7f800000U;
+        constexpr std::uint32_t mag_mask = 0x7fffffffU;
+        return (std::bit_cast<std::uint32_t>(x) & mag_mask) > exp_mask;
+    }
+
+    template <typename T>
+    inline constexpr bool is_nan(const std::complex<T>& z) noexcept {
+        return is_nan(z.real()) || is_nan(z.imag());
+    }
+
+    /// Materializes an IEEE-754 quiet NaN at runtime through a volatile integer
+    /// read so `-ffast-math` / `-ffinite-math-only` cannot fold expressions
+    /// such as `(cond) ? NaN : 1.0` at compile time.
+    template <typename T = double>
+    inline T runtime_quiet_nan() noexcept {
+        static_assert(std::is_same_v<T, double> || std::is_same_v<T, float>,
+                      "runtime_quiet_nan<T>() only supports float and double");
+        static_assert(std::numeric_limits<T>::is_iec559);
+        if constexpr (std::is_same_v<T, double>) {
+            static_assert(sizeof(double) == sizeof(std::uint64_t));
+            volatile std::uint64_t nan_bits = 0x7ff8000000000000ULL;
+            const std::uint64_t bits = nan_bits;
+            return std::bit_cast<double>(bits);
+        } else if constexpr (std::is_same_v<T, float>) {
+            static_assert(sizeof(float) == sizeof(std::uint32_t));
+            volatile std::uint32_t nan_bits = 0x7fc00000U;
+            const std::uint32_t bits = nan_bits;
+            return std::bit_cast<float>(bits);
+        }
+    }
     unsigned long checksum_file(const char* filename);
     std::istream& position_stream(std::istream& f, const std::string& tag, bool rewind=true);
     std::istream& position_stream_to_word(std::istream& f, const std::string& tag,

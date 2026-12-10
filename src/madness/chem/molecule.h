@@ -186,6 +186,7 @@ class Molecule {
       initialize<std::string>("core_type", "none", "core potential type", {"none", "mcp"});
       initialize<bool>("psp_calc", false, "pseudopotential calculation for all atoms");
       initialize<bool>("pure_ae", true, "pure all electron calculation with no pseudo-atoms");
+      initialize<std::string>("psp_file", "none", "pseudopotential file name (default: auto-selected from xc)");
     }
 
     std::string get_tag() const override {
@@ -308,6 +309,7 @@ class Molecule {
     std::string core_type() const { return get<std::string>("core_type"); }
     bool psp_calc() const { return get<bool>("psp_calc"); }
     bool pure_ae() const { return get<bool>("pure_ae"); }
+    std::string psp_file() const { return get<std::string>("psp_file"); }
     bool no_orient() const { return get<bool>("no_orient"); }
     double symtol() const { return get<double>("symtol"); }
 
@@ -472,6 +474,8 @@ class Molecule {
 
   bool get_pseudo_atom(unsigned int i) const;
 
+  void update_pseudo_atom_charges(const std::string &psp_filename = "gth.xml");
+
   void set_atom_coords(unsigned int i, double x, double y, double z);
 
   madness::Tensor<double> get_all_coords() const;
@@ -551,7 +555,30 @@ class Molecule {
   /// \sa smoothed_density()
   double nuclear_charge_density(double x, double y, double z, double rscale = 1.) const;
 
+  /// @return the smallest nuclear smoothing radius (`1/rcut`), i.e. that of
+  /// the heaviest nucleus
   double smallest_length_scale() const;
+
+  /// the reach of the density of a nucleus (see nuclear_charge_density()),
+  /// in units of its smoothing radius `1/rcut`
+  static constexpr double nuclear_density_reach_in_radii = 6.0;
+
+  /// @param i the index of the atom
+  /// @param rscale as in nuclear_charge_density()
+  /// @return the distance from atom \p i beyond which its nuclear charge
+  /// density vanishes; 0 for an uncharged (ghost) atom, which has no density.
+  /// Its smoothing radius stays finite (1 bohr by default) since `rcut` also
+  /// enters the smoothed potential, where `rcut = inf` would make `0*inf`.
+  /// Follows the current `q` and `rcut`, as the density does; note that
+  /// set_atom_charge() does not update `rcut`.
+  /// @throw MadnessException if the reach of a charged atom is not finite
+  /// and positive (e.g. a negative charge, for which `rcut` is NaN)
+  double nuclear_density_reach(std::size_t i, double rscale = 1.) const;
+
+  /// @param rscale as in nuclear_charge_density()
+  /// @return the largest nuclear_density_reach() over the atoms, 0 if no atom
+  /// is charged
+  double max_nuclear_density_reach(double rscale = 1.) const;
 
   std::string symmetrize_and_identify_point_group(const double symtol);
 

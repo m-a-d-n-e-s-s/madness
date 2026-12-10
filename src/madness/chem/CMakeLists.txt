@@ -183,7 +183,10 @@ if (NOT MADNESS_BUILD_LIBRARIES_ONLY)
 endif()
 
 # Install files
-install(FILES sto-3g sto-6g 6-31g coredata/mcp coredata/mcp2 coredata/mcp_guess structure_library
+install(FILES sto-3g sto-6g 6-31g
+    ${PROJECT_SOURCE_DIR}/src/apps/moldft/gth.xml
+    ${PROJECT_SOURCE_DIR}/src/apps/moldft/gth_pbe.xml
+    coredata/mcp coredata/mcp2 coredata/mcp_guess structure_library
     DESTINATION "${MADNESS_INSTALL_DATADIR}"
     COMPONENT chem)
 
@@ -195,9 +198,9 @@ if(BUILD_TESTING)
   set(CHEM_TEST_SOURCES_SHORT test_pointgroupsymmetry.cc test_masks_and_boxes.cc
       test_exchange_asymmetric.cc
   test_qc.cc test_MolecularOrbitals.cc test_BSHApply.cc test_projector.cc
-  test_results_summary.cc
+  test_results_summary.cc test_nuclear_charge_density.cc
   test_exchange_owner_assign.cc test_exchange_batch_cache.cc test_restart.cc
-  test_population.cc)
+  test_population.cc test_nuclear_density_functor.cc test_molopt.cc)
   set(CHEM_TEST_SOURCES_LONG test_localizer.cc test_ccpairfunction.cc test_low_rank_function.cc
   test_operator_diagnostics.cc)
   if (TARGET Libxc::xc)

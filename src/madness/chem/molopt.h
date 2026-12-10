@@ -3,6 +3,7 @@
 
 #include "Results.h"
 #include <madness/chem/molecule.h>
+#include <madness/misc/misc.h>
 #include <madness/tensor/solvers.h>
 #include <madness/tensor/tensor.h>
 #include <madness/tensor/tensor_lapack.h>
@@ -115,16 +116,19 @@ private:
     return gv;
   }
 
+public:
   /// Makes the projector onto independent coordinates
 
   /// For Cartesians \code P*x removes the rotations and translations;
   /// eventually will add support for redundant internal coordinates
-  Tensor<double> make_projector(const Molecule &molecule) {
+  Tensor<double> make_projector(const Molecule &molecule) const {
     const int natom = molecule.natom();
+    if (natom == 0)
+      return Tensor<double>(0L, 0L);
     const Tensor<double> coords = molecule.get_all_coords(); // (natom,3)
 
-    // Construct normalized vectors in V in the direction of the translations
-    // and infinitesimal rotations
+    // Construct vectors in V in the direction of the translations
+    // and infinitesimal rotations about the centroid
     Tensor<double> V(6, natom, 3); // First 3 translations, second 3 rotations
 
     for (int k = 0; k < 3; k++) // Translations already orthonormal
@@ -156,24 +160,38 @@ private:
 
     V = V.reshape(6, 3 * natom);
 
-    if (print_level > 1)
+    if (print_level > 1) {
       print("V before orthonormal");
-    if (print_level > 1)
       print(V);
+    }
 
-    // Normalize rotations, orthonormalize rotns and translations,
-    // noting may end up with a zero vector for linear molecules
-    for (int i = 3; i < 6; i++) {
-      V(i, _).scale(1.0 / V(i, _).normf());
-      for (int j = 0; j < i; j++) {
-        double s = V(i, _).trace(V(j, _));
-        V(i, _) -= V(j, _) * s;
-      }
-      double vnorm = V(i, _).normf();
-      if (vnorm > 1e-6) {
-        V(i, _) *= 1.0 / vnorm;
+    // Orthonormalize the rotational subspace via SVD of the (3, 3*natom)
+    // rotation block rather than sequential lab-axis Gram-Schmidt. Under any
+    // 3D rigid rotation of the molecule, the singular values of R are strictly
+    // invariant: linear molecules have one zero singular value (all three for
+    // a single atom), whereas nearly linear bent molecules retain a non-zero
+    // third singular value proportional to the bend displacement regardless of
+    // molecular orientation in space, without amplifying ~1e-15 coordinate
+    // roundoff into a frozen internal bending mode.
+    const Tensor<double> R = copy(V(Slice(3, 5), _));
+    Tensor<double> U, s, VT;
+    svd(R, U, s, VT);
+    if (print_level > 1)
+      print("rotation singular values", s);
+
+    constexpr double rel_tol = 1.0e-12;
+    const double smax = s(0L);
+    for (int m = 0; m < 3; m++) {
+      const int row = 3 + m;
+      if (smax > 0.0 && s(static_cast<long>(m)) > rel_tol * smax) {
+        V(row, _) = VT(m, _);
+        for (int j = 0; j < row; j++) {
+          double proj = V(row, _).trace(V(j, _));
+          V(row, _) -= V(j, _) * proj;
+        }
+        V(row, _) *= 1.0 / V(row, _).normf();
       } else {
-        V(i, _) = 0.0;
+        V(row, _) = 0.0;
       }
     }
 
@@ -185,6 +203,7 @@ private:
     return V;
   }
 
+private:
   /// print the gradient the optimizer actually works with
   ///
   /// This is the PROJECTED gradient, and it is what every convergence test
@@ -248,6 +267,8 @@ private:
 
     // Compute energy at new point
     energy1 = target.value(x + a1 * dx);
+    MADNESS_CHECK_THROW(madness::is_finite(energy1),
+                        "MolOpt::line_search: energy is not finite");
 
     // Fit to a parabola using energy0, g0, energy1
     hess = 2.0 * (energy1 - energy0 - a1 * dxgrad) / (a1 * a1);
@@ -374,6 +395,10 @@ public:
       if (print_level > 0)
         print_gradient(molecule, graw, g);
 
+      MADNESS_CHECK_THROW(madness::is_finite(e),
+                          "MolOpt::optimize: energy is not finite");
+      MADNESS_CHECK_THROW(madness::is_finite(graw) && madness::is_finite(g),
+                          "MolOpt::optimize: gradient is not finite");
       double de = e - ep;
       double dxmax = dx.absmax();
       double gmax = g.absmax();
@@ -511,6 +536,10 @@ public:
       if (print_level > 0)
         print_gradient(molecule, graw, g);
 
+      MADNESS_CHECK_THROW(madness::is_finite(e),
+                          "MolOpt::optimize_app: energy is not finite");
+      MADNESS_CHECK_THROW(madness::is_finite(graw) && madness::is_finite(g),
+                          "MolOpt::optimize_app: gradient is not finite");
       double de = e - ep;
       double dxmax = dx.absmax();
       results.max_gradient = g.absmax();
