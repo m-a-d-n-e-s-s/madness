@@ -36,7 +36,8 @@ if __name__ == "__main__":
         "./@BINARY@",
         "--molecule=he",
         "--no_orient=true",
-        f"--dft=maxiter=1; econv=1.e-4; dconv=1.e-3; prefix={prefix}",
+        # protocol sets the truncation threshold (znemo uses protocol().back(), not econv)
+        f"--dft=maxiter=1; econv=1.e-4; dconv=1.e-3; protocol=[1.e-4]; prefix={prefix}",
         "--complex=physical_B=-1.0",
     ]
     env = os.environ.copy()

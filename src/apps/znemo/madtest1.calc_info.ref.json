@@ -5,26 +5,33 @@
         -1.0
     ],
     "driver": "energy",
+    "kernel": "chain_symmetric",
+    "kernel_energy": -2.763146666537821,
     "model": "UHF",
-    "return_energy": -2.6727709985264108,
+    "return_energy": -2.68669073447952,
     "scf_eigenvalues_a": {
         "dims": [
             1
         ],
+        "ndim": 1,
         "size": 1,
         "vals": [
-            -1.1967516543545087
+            -0.6445250280937723
         ]
     },
     "scf_eigenvalues_b": {
         "dims": [
             1
         ],
+        "ndim": 1,
         "size": 1,
         "vals": [
-            -0.14163878297274543
+            -0.6445250280937754
         ]
     },
-    "time": "2023-01-21 23:49:19",
-    "wall_time": 14.747344970703125
+    "time_tag": {
+        "cpu_time": 7445703.120494507,
+        "time": "2026-12-10 17:37:03",
+        "wall_time": 60.11158990859985
+    }
 }
