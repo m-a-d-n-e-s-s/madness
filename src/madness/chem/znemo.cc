@@ -608,7 +608,10 @@ double Znemo::compute_energy(const std::vector<complex_function_3d>& amo, const 
 		printf("  total                 %12.8f \n", real(energy));
 	}
 
-	if(fabs(imag(energy))>1.e-7) {
+	// the imaginary part is numerical noise of the complex orbitals and scales with thresh (up to 2.3e-7 for
+	// converged H3 at thresh 1e-4, B = 100); 1e-7 alone stopped such runs after convergence
+	const double imag_tol=std::max(1.e-7,1.e-2*FunctionDefaults<3>::get_thresh());
+	if(fabs(imag(energy))>imag_tol) {
 
 
 		print("real part");
@@ -913,8 +916,8 @@ public:
 std::pair<MolecularOrbitals<double_complex,3>, MolecularOrbitals<double_complex,3> >
 Znemo::hcore_guess() const {
 
-	// basis: the AOs of aobasis and, in a field, the s and p_{-sgn B} Slater functions e^{-kappa r},
-	// (x - i sgn(B) y) e^{-kappa r} of each nucleus, kappa = sqrt(2) Z times each guess_slater_scale (the field
+	// basis: the AOs of aobasis and, in a field, the Slater functions (x - i sgn(B) y)^m e^{-kappa r},
+	// m = 0, 1 (up to the largest |L_z| of guess_lz) of each nucleus, kappa = sqrt(2) Z times each guess_slater_scale (the field
 	// compresses the atom along B: with sqrt(2) Z alone the guess is too diffuse at |B| ~ 100, its orbital
 	// energies lie above |B|/2 and pi_u/pi_g of H2 are not resolved); all magnetically translated and
 	// Landau-squeezed.
@@ -930,15 +933,23 @@ Znemo::hcore_guess() const {
 		center.push_back(ao.get_coords_vec());
 	}
 	if (Bz!=0.0) {
+		// angular momenta m = 0, -sgn(B), ..., -sgn(B) mmax with mmax = 1 or the largest |L_z| of guess_lz
+		int mmax=1;
+		for (int m : param.guess_lz()) mmax=std::max(mmax,std::abs(m));
 		for (const Atom& a : mol.get_atoms()) {
 			const coord_3d A=a.get_coords();
 			for (const double scale : param.guess_slater_scale()) {
 				const double kap=std::sqrt(2.0)*a.q*scale;
-				auto s=[A,kap](const coord_3d& r) {return double_complex(std::exp(-kap*(r-A).normf()),0.0);};
-				phi.push_back(s);
-				phi.push_back([A,sgn,s](const coord_3d& r) {return double_complex(r[0]-A[0],-sgn*(r[1]-A[1]))*s(r);});
-				center.push_back(A);
-				center.push_back(A);
+				for (int m=0; m<=mmax; ++m) {
+					phi.push_back([A,kap,sgn,m](const coord_3d& r) {
+						// explicit product, not std::pow: exact for m = 0, 1 (as before) and no 0^0 = NaN at the nucleus
+						const double_complex z(r[0]-A[0],-sgn*(r[1]-A[1]));
+						double_complex zm(1.0,0.0);
+						for (int i=0; i<m; ++i) zm*=z;
+						return zm*std::exp(-kap*(r-A).normf());
+					});
+					center.push_back(A);
+				}
 			}
 		}
 	}

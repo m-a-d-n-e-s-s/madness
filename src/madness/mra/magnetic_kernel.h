@@ -54,6 +54,9 @@ struct MagneticKernelParameters : public QCCalculationParametersBase {
         initialize<double>("tmin", 2.5e-9, "proper-time cut-off: int_0^tmin as tmin f");
         initialize<double>("t_lll", 1.e300, "chain: only the lowest Landau level beyond t_lll");
         initialize<double>("max_btau", 2.0, "chain: sub-steps with |B| dtau <= max_btau");
+        initialize<double>("chain_phase_h1", 0.0, "chain: refine/truncate the phase-carrying intermediates with "
+                           "tol/(1 + (chain_phase_h1 w)^2), w = half the phase variation over the box; 0: off");
+        initialize<double>("chain_phase_h1_floor", 0.01, "chain: lower bound of the factor 1/(1 + (chain_phase_h1 w)^2)");
         // fourier
         initialize<double>("fourier_qstep", 1.0, "y-wavenumber step");
         initialize<double>("fourier_qmax", 0.0, "y-wavenumber window |q| <= qmax");
@@ -142,6 +145,8 @@ struct MagneticKernelParameters : public QCCalculationParametersBase {
     double tmin() const { return get<double>("tmin"); }
     double t_lll() const { return get<double>("t_lll"); }
     double max_btau() const { return get<double>("max_btau"); }
+    double chain_phase_h1() const { return get<double>("chain_phase_h1"); }
+    double chain_phase_h1_floor() const { return get<double>("chain_phase_h1_floor"); }
     double fourier_qmax() const { return get<double>("fourier_qmax"); }
     double fourier_rcut() const { return get<double>("fourier_rcut"); }
     double fourier_rtaper() const { return get<double>("fourier_rtaper"); }

@@ -196,6 +196,14 @@ struct BilinearPhase {
                                               ///  tolfac*truncate_tol relative to the box norm (10x tighter
                                               ///  costs ~1/3 refinement level at k = 10: uncritical)
     bool recursive = true;                    ///< one recursive sweep (single process) or passes
+    double h1_floor = 0.01;                   ///< lower bound of the factor 1/(1 + (h1 w)^2): far from the gauge
+                                              ///  origin w is unbounded and the factor would make the refinement
+                                              ///  resolve numerical noise in the tails
+    double h1 = 0.0;                          ///< > 0: phase-aware (H^1-like) tolerance tol/(1 + (h1 w)^2) in the
+                                              ///  refinement and in truncate_phase, w = half the variation of
+                                              ///  kappa x0 x1 over the box: an error oscillating with the phase
+                                              ///  costs ~ w^2/h^2 in the kinetic energy, mode-1 truncation assumes
+                                              ///  ~ 1/h^2 (0: off, tolerances as before)
 
     BilinearPhase() = default;
     explicit BilinearPhase(double kappa) : kappa(kappa) {}
@@ -204,14 +212,42 @@ struct BilinearPhase {
 
 namespace detail {
 
+/// half the variation of kappa x0 x1 over the box key (extrema of the bilinear form at the corners)
+template <std::size_t NDIM>
+double bilinear_half_variation(const double kappa, const Key<NDIM>& key) {
+    const Tensor<double>& cell = FunctionDefaults<NDIM>::get_cell();
+    const auto& width = FunctionDefaults<NDIM>::get_cell_width();
+    const double h = std::pow(0.5, key.level());
+    double tmin = 1e300, tmax = -1e300;
+    for (int c0 = 0; c0 < 2; ++c0) {
+        for (int c1 = 0; c1 < 2; ++c1) {
+            const double x0 = cell(0, 0) + width[0] * h * (key.translation()[0] + c0);
+            const double x1 = cell(1, 0) + width[1] * h * (key.translation()[1] + c1);
+            tmin = std::min(tmin, kappa * x0 * x1);
+            tmax = std::max(tmax, kappa * x0 * x1);
+        }
+    }
+    return 0.5 * (tmax - tmin);
+}
+
+/// phase-aware factor max(floor, 1/(1 + (h1 w)^2)) of the tolerance of box key (1 for h1 = 0)
+template <std::size_t NDIM>
+double phase_tol_factor(const double kappa, const double h1, const double floor, const Key<NDIM>& key) {
+    if (h1 <= 0.0 || kappa == 0.0) return 1.0;
+    const double hw = h1 * bilinear_half_variation(kappa, key);
+    return std::max(floor, 1.0 / (1.0 + hw * hw));
+}
+
 /// refinement test: the best degree-(k-1) approximation of e^{i theta}
 /// with theta varying by 2w over a box has error ~ w^k / (2^(k-1) k!)
 template <typename T, std::size_t NDIM>
 struct PolyErrorRefineOp {
-    double kappa = 0.0, tolfac = 0.1;
+    double kappa = 0.0, tolfac = 0.1, h1 = 0.0, h1_floor = 0.01;
 
     bool operator()(const FunctionImpl<T, NDIM>* impl, const Key<NDIM>& key, const FunctionNode<T, NDIM>& node) const {
-        const double tol = tolfac * impl->truncate_tol(impl->get_thresh(), key);
+        const double tol = (h1 > 0.0)
+            ? tolfac * impl->truncate_tol(impl->get_thresh(), key) * phase_tol_factor(kappa, h1, h1_floor, key)
+            : tolfac * impl->truncate_tol(impl->get_thresh(), key);
         const double cnorm = node.coeff().normf();
         if (cnorm < tol) return false;
         const Tensor<double>& cell = FunctionDefaults<NDIM>::get_cell();
@@ -233,7 +269,7 @@ struct PolyErrorRefineOp {
         for (int i = 1; i <= k; ++i) err *= w / i;
         return cnorm * err > tol;
     }
-    template <typename Archive> void serialize(Archive& ar) { ar & kappa & tolfac; }
+    template <typename Archive> void serialize(Archive& ar) { ar & kappa & tolfac & h1 & h1_floor; }
 };
 
 /// values at the quadrature points times e^{i theta}
@@ -318,6 +354,57 @@ void refine_recursive(const Function<T, NDIM>& g, const opT& op, const bool recu
     world.gop.fence();
 }
 
+/// as FunctionImpl::truncate_spawn / truncate_op (compressed tree, single process), with the per-box tolerance
+/// truncate_tol(tol, key) * phase_tol_factor(kappa, h1, key)
+template <typename T, std::size_t NDIM>
+bool truncate_phase_op(FunctionImpl<T, NDIM>* impl, const Key<NDIM>& key, const double tol, const double kappa,
+                       const double h1, const double floor, const std::vector<Future<bool>>& v);
+
+template <typename T, std::size_t NDIM>
+Future<bool> truncate_phase_spawn(World* world, FunctionImpl<T, NDIM>* impl, const Key<NDIM>& key, const double tol,
+                                  const double kappa, const double h1, const double floor) {
+    using nodeT = FunctionNode<T, NDIM>;
+    auto& coeffs = impl->get_coeffs();
+    auto it = coeffs.find(key).get();
+    if (it == coeffs.end()) {
+        coeffs.replace(key, nodeT());
+        it = coeffs.find(key).get();
+    }
+    nodeT& node = it->second;
+    if (node.has_children()) {
+        std::vector<Future<bool>> v = future_vector_factory<bool>(1 << NDIM);
+        int i = 0;
+        for (KeyChildIterator<NDIM> kit(key); kit; ++kit, ++i)
+            v[i] = world->taskq.add(&truncate_phase_spawn<T, NDIM>, world, impl, kit.key(), tol, kappa, h1, floor,
+                                    TaskAttributes::generator());
+        return world->taskq.add(&truncate_phase_op<T, NDIM>, impl, key, tol, kappa, h1, floor, v);
+    }
+    if (node.has_coeff() && key.level() > 1) {
+        if (node.coeff().normf() < impl->truncate_tol(tol, key) * phase_tol_factor(kappa, h1, floor, key)) node.clear_coeff();
+    }
+    return Future<bool>(node.has_coeff());
+}
+
+template <typename T, std::size_t NDIM>
+bool truncate_phase_op(FunctionImpl<T, NDIM>* impl, const Key<NDIM>& key, const double tol, const double kappa,
+                       const double h1, const double floor, const std::vector<Future<bool>>& v) {
+    for (int i = 0; i < (1 << NDIM); ++i)
+        if (v[i].get()) return true;
+    auto& coeffs = impl->get_coeffs();
+    FunctionNode<T, NDIM>& node = coeffs.find(key).get()->second;
+    if (node.has_children() && !node.has_coeff()) node.set_coeff(typename FunctionImpl<T, NDIM>::coeffT(impl->get_cdata().v2k, impl->get_tensor_args()));
+    if (key.level() > 1) {
+        if (node.coeff().normf() < impl->truncate_tol(tol, key) * phase_tol_factor(kappa, h1, floor, key)) {
+            node.clear_coeff();
+            if (node.has_children()) {
+                node.set_has_children(false);
+                for (KeyChildIterator<NDIM> kit(key); kit; ++kit) coeffs.erase(kit.key());
+            }
+        }
+    }
+    return node.has_coeff();
+}
+
 template <std::size_t NDIM>
 PhaseValueOp<NDIM> value_op(const BilinearPhase& p) {
     PhaseValueOp<NDIM> vop;
@@ -333,8 +420,23 @@ void refine_for_phase(const Function<double_complex, NDIM>& f, const BilinearPha
     f.reconstruct();
     MADNESS_CHECK_THROW(p.tolfac > 0.0, "refine_for_phase: tolfac must be positive");
     detail::PolyErrorRefineOp<double_complex, NDIM> rop;
-    rop.kappa = p.kappa; rop.tolfac = p.tolfac;
+    rop.kappa = p.kappa; rop.tolfac = p.tolfac; rop.h1 = p.h1; rop.h1_floor = p.h1_floor;
     detail::refine_recursive(f, rop, p.recursive);
+}
+
+/// truncate f with the phase-aware tolerance truncate_tol(tol, key) max(p.h1_floor, 1/(1 + (p.h1 w)^2)) of the phase p (w: half the
+/// variation of p.kappa x0 x1 over the box); p.h1 = 0 or several processes: the ordinary f.truncate(tol)
+template <typename T, std::size_t NDIM>
+void truncate_phase(Function<T, NDIM>& f, const double tol, const BilinearPhase& p) {
+    World& world = f.world();
+    if (p.h1 <= 0.0 || p.kappa == 0.0 || world.size() > 1) {
+        f.truncate(tol);
+        return;
+    }
+    f.compress();
+    FunctionImpl<T, NDIM>* impl = f.get_impl().get();
+    detail::truncate_phase_spawn<T, NDIM>(&world, impl, impl->get_cdata().key0, tol, p.kappa, p.h1, p.h1_floor);
+    world.gop.fence();
 }
 
 /// f e^{i theta}, out of place and untruncated; the tree of f is refined

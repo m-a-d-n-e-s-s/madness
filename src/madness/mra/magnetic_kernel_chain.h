@@ -35,6 +35,10 @@ public:
         // so beyond t_lll = -ln(eps)/|B| they are below eps and the transverse propagator is the LLL projector
         // (times the zero point e^{-|B| tau/2}, carried by S): only the free z motion is propagated
         t_lll_ = p_.t_lll();
+        // chain_phase_h1 > 0: phase-aware tolerances for the intermediates, which oscillate with e^{+-iBxy}
+        // (inner chain, Landau gauge: phase scale kappa = B); the symmetric-gauge result with kappa = B/2
+        phase_.h1 = p_.chain_phase_h1();
+        phase_.h1_floor = p_.chain_phase_h1_floor();
     }
 
     bool absorbs_paramagnetic() const override { return true; }
@@ -65,9 +69,9 @@ public:
             accumulate(out, S, w);
             tprev = t;
         }
-        out.truncate(thresh());
+        trunc(out, B);
         complex_function_3d result = sym ? out0 + mulphase(out, -0.5 * B) : out0 + out;
-        result.truncate(thresh());
+        trunc(result, sym ? 0.5 * B : B);
         return mapdim(result, swap_xy);
     }
 
@@ -91,26 +95,34 @@ public:
 private:
     double thresh() const { return FunctionDefaults<3>::get_thresh(); }
 
-    /// a e^{i kappa x y}, truncated (internal order)
+    /// truncate at thresh; chain_phase_h1 > 0: per box tol/(1 + (h1 w)^2), w half the variation of kappa x y
+    /// over the box (an error oscillating with the phase costs ~ w^2/h^2 in the kinetic energy)
+    void trunc(complex_function_3d& r, const double kappa) const {
+        if (phase_.h1 > 0.0) magnetic::truncate_phase(r, thresh(), phase_.with_kappa(kappa));
+        else r.truncate(thresh());
+    }
+
+    /// a e^{i kappa x y}, truncated (internal order); the refinement uses the same phase-aware tolerance
     complex_function_3d mulphase(const complex_function_3d& a, const double kappa) const {
         if (kappa == 0.0) return a;
         complex_function_3d r = magnetic::mul_bilinear_phase(a, phase_.with_kappa(kappa));
-        r.truncate(thresh());
+        trunc(r, B_);
         return r;
     }
+    // the convolutions act on the inner-chain (Landau-gauge) intermediates: phase scale kappa = B
     complex_function_3d conv_y(const complex_function_3d& a, const double var) const {
         complex_function_3d r = magnetic::gauss_conv_1d(a, 0, var);
-        r.truncate(thresh());
+        trunc(r, B_);
         return r;
     }
     complex_function_3d conv_z(const complex_function_3d& a, const double var) const {
         complex_function_3d r = magnetic::gauss_conv_1d(a, 2, var);
-        r.truncate(thresh());
+        trunc(r, B_);
         return r;
     }
     complex_function_3d conv_xz(const complex_function_3d& a, const double var_x, const double var_z) const {
         complex_function_3d r = magnetic::gauss_conv_2d(a, 1, var_x, var_z);
-        r.truncate(thresh());
+        trunc(r, B_);
         return r;
     }
 
