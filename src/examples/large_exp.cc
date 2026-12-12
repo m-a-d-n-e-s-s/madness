@@ -612,5 +612,7 @@ int main(int argc, char** argv) {
     test5(world);
     test6(world);
 
+    world.gop.fence();
+    finalize();
     return 0;
 }

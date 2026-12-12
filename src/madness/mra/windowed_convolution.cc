@@ -165,14 +165,18 @@ ResolvedOperatorPlan resolve_plan_and_stencil_for_depth(
     res.stencil = &op.stencil_cache();
 
     const auto& opts = op.options();
+    const double req_eps =
+        windowed_sumfact_detail::tighten_loose_windowed_eps(op.eps(), opts.eps_loc);
     const bool cell_changed =
         std::abs(cw_L - op.cell_width()) > 1e-13 * std::max(1.0, op.cell_width());
-    if (cell_changed || max_d > res.plan->n_max()) {
+    const bool eps_changed =
+        std::abs(req_eps - res.plan->eps()) > 1e-13 * std::max(req_eps, res.plan->eps());
+    if (cell_changed || eps_changed || max_d > res.plan->n_max()) {
         const int max_allowed = static_cast<int>(MAXLEVEL) - 1;
         const int req_n_max = std::min(max_allowed, std::max(res.plan->n_max(), max_d + 2));
         WindowedQuadratureConfig cfg;
         cfg.k = op.k();
-        cfg.eps = windowed_sumfact_detail::tighten_loose_windowed_eps(op.eps(), opts.eps_loc);
+        cfg.eps = req_eps;
         cfg.mu_user = op.mu_user();
         cfg.cell_width_L = cw_L;
         cfg.max_tree_level = req_n_max;
@@ -251,6 +255,8 @@ Function<R, 3> apply_pure_spiky_same_world(World& target_world,
     }
 
     std::vector<Tensor<R>> leaf_outs(leaf_jobs.size());
+    const auto* f_impl_ptr = ff.get_impl().get();
+    const auto is_per = FunctionDefaults<3>::get_bc().is_periodic();
     windowed_parallel_detail::parallel_for_chunks(
         target_world,
         leaf_jobs.size(),
@@ -261,8 +267,36 @@ Function<R, 3> apply_pure_spiky_same_world(World& target_world,
             Tensor<R> work2;
             for (std::size_t idx = b; idx < e_hi; ++idx) {
                 Tensor<R> out(kk, kk, kk);
-                plan.accumulate_gc_leaf_3d(
-                    leaf_jobs[idx].level, leaf_jobs[idx].s_in, out, tmp, work1, work2);
+                const auto& job = leaf_jobs[idx];
+                const auto& tr = job.key.translation();
+                const Translation dom_m1 = (Translation(1) << job.level) - 1;
+                const bool clip_lo_x = (!is_per[0]) && (tr[0] == 0);
+                const bool clip_hi_x = (!is_per[0]) && (tr[0] == dom_m1);
+                const bool clip_lo_y = (!is_per[1]) && (tr[1] == 0);
+                const bool clip_hi_y = (!is_per[1]) && (tr[1] == dom_m1);
+                const bool clip_lo_z = (!is_per[2]) && (tr[2] == 0);
+                const bool clip_hi_z = (!is_per[2]) && (tr[2] == dom_m1);
+                const bool is_bdy = clip_lo_x || clip_hi_x || clip_lo_y || clip_hi_y ||
+                                    clip_lo_z || clip_hi_z;
+                if (!is_bdy) {
+                    plan.accumulate_gc_leaf_3d(
+                        job.level, job.s_in, out, tmp, work1, work2);
+                } else {
+                    const double s_normf = job.s_in.normf();
+                    const double loc_tol = f_impl_ptr->truncate_tol(eff_thresh, job.key);
+                    plan.accumulate_gc_leaf_3d_boundary(
+                        job.level,
+                        clip_lo_x, clip_hi_x,
+                        clip_lo_y, clip_hi_y,
+                        clip_lo_z, clip_hi_z,
+                        s_normf,
+                        loc_tol,
+                        job.s_in,
+                        out,
+                        tmp,
+                        work1,
+                        work2);
+                }
                 leaf_outs[idx] = std::move(out);
             }
         });
@@ -472,11 +506,11 @@ std::vector<Function<R, 3>> apply_windowed_batch_impl(
     std::vector<UniqueInputEntry> unique_inputs;
     unique_inputs.reserve(N);
 
-    struct SubworldClearEntry {
-        FunctionImpl<R, 3>* impl = nullptr;
+    struct OrigDestructiveClearEntry {
         Function<R, 3>* func = nullptr;
+        bool is_subworld = false;
     };
-    std::vector<SubworldClearEntry> subworld_clears;
+    std::vector<OrigDestructiveClearEntry> orig_destructive_clears;
 
     for (std::size_t i = 0; i < N; ++i) {
         const bool item_destructive =
@@ -494,17 +528,9 @@ std::vector<Function<R, 3>> apply_windowed_batch_impl(
             it->destructive = it->destructive || work_destructive;
         }
 
-        if (is_subworld && item_destructive) {
-            FunctionImpl<R, 3>* orig_impl = f[i].get_impl().get();
-            auto oit = std::find_if(subworld_clears.begin(),
-                                    subworld_clears.end(),
-                                    [orig_impl](const SubworldClearEntry& e) {
-                                        return e.impl == orig_impl;
-                                    });
-            if (oit == subworld_clears.end()) {
-                subworld_clears.push_back(
-                    SubworldClearEntry{orig_impl, &const_cast<Function<R, 3>&>(f[i])});
-            }
+        if (item_destructive) {
+            orig_destructive_clears.push_back(
+                OrigDestructiveClearEntry{&const_cast<Function<R, 3>&>(f[i]), is_subworld});
         }
     }
 
@@ -520,7 +546,7 @@ std::vector<Function<R, 3>> apply_windowed_batch_impl(
             std::size_t ui_idx = 0;
             int k = 0;
             double eff_tol = 0.0;
-            const WindowedQuadraturePlan* base_plan = nullptr;
+            std::vector<const WindowedQuadraturePlan*> plans;
             std::vector<Key<3>> local_seeds;
             long local_orig_int = 0;
         };
@@ -531,7 +557,7 @@ std::vector<Function<R, 3>> apply_windowed_batch_impl(
 
             bool all_dyn = true;
             double min_eff_tol = 1e300;
-            const WindowedQuadraturePlan* bplan = nullptr;
+            std::vector<const WindowedQuadraturePlan*> plans_u;
             int k_u = ui.func->k();
             for (std::size_t i = 0; i < N; ++i) {
                 if (f_work[i].get_impl().get() != ui.impl) continue;
@@ -549,9 +575,12 @@ std::vector<Function<R, 3>> apply_windowed_batch_impl(
                 const double etol =
                     windowed_sumfact_detail::tighten_loose_windowed_eps(rtol, opts_i.eps_loc);
                 min_eff_tol = std::min(min_eff_tol, etol);
-                if (bplan == nullptr) bplan = &op_i.plan();
+                const WindowedQuadraturePlan* pi = &op_i.plan();
+                if (std::find(plans_u.begin(), plans_u.end(), pi) == plans_u.end()) {
+                    plans_u.push_back(pi);
+                }
             }
-            if (!all_dyn || bplan == nullptr || !(min_eff_tol > 0.0 && min_eff_tol < 1.0)) {
+            if (!all_dyn || plans_u.empty() || !(min_eff_tol > 0.0 && min_eff_tol < 1.0)) {
                 continue;
             }
 
@@ -559,7 +588,7 @@ std::vector<Function<R, 3>> apply_windowed_batch_impl(
             cp.ui_idx = u;
             cp.k = k_u;
             cp.eff_tol = min_eff_tol;
-            cp.base_plan = bplan;
+            cp.plans = std::move(plans_u);
 
             const long twok = 2L * static_cast<long>(k_u);
             const auto& coeffs = ui.impl->get_coeffs();
@@ -588,7 +617,10 @@ std::vector<Function<R, 3>> apply_windowed_batch_impl(
                     cp.local_seeds.push_back(key);
                     continue;
                 }
-                const double w_bound = bplan->subtree_prune_op_bound(j);
+                double w_bound = 0.0;
+                for (const WindowedQuadraturePlan* p : cp.plans) {
+                    w_bound = std::max(w_bound, p->subtree_prune_op_bound(j));
+                }
                 const double loc_t =
                     ui.impl->truncate_tol(min_eff_tol, Key<3>(static_cast<Level>(j)));
                 const double dtol = (w_bound > 0.0) ? ((0.02 * loc_t) / w_bound) : 1e300;
@@ -766,9 +798,6 @@ std::vector<Function<R, 3>> apply_windowed_batch_impl(
                         slim_impl->set_tree_state(compressed);
 
                         FunctionImpl<R, 3>* old_impl = ui.impl;
-                        if (ui.destructive) {
-                            ui.func->clear(false);
-                        }
                         std::size_t first_match = SIZE_MAX;
                         for (std::size_t i = 0; i < N; ++i) {
                             if (f_work[i].get_impl().get() == old_impl) {
@@ -1001,6 +1030,11 @@ std::vector<Function<R, 3>> apply_windowed_batch_impl(
     for (auto& ui : unique_inputs) {
         restore_windowed_ns_input_3d(*ui.func, ui.was_compressed, ui.destructive, false);
     }
+    for (auto& dc : orig_destructive_clears) {
+        if (!dc.is_subworld && dc.func->is_initialized()) {
+            dc.func->clear(false);
+        }
+    }
     for (std::size_t i = 0; i < N; ++i) {
         if (result[i].get_impl()->get_tree_state() != reconstructed) {
             result[i].reconstruct(false);
@@ -1010,8 +1044,10 @@ std::vector<Function<R, 3>> apply_windowed_batch_impl(
         target_world.gop.fence();
     }
 
-    for (auto& sc : subworld_clears) {
-        sc.func->clear(fence);
+    for (auto& dc : orig_destructive_clears) {
+        if (dc.is_subworld && dc.func->is_initialized()) {
+            dc.func->clear(fence);
+        }
     }
 
     return result;
@@ -1118,6 +1154,34 @@ WindowedSeparatedConvolution<Q, NDIM>::WindowedSeparatedConvolution(
     auto built = get_or_build_plan_and_stencil(cfg);
     plan_ = std::move(built.first);
     stencil_cache_ = std::move(built.second);
+}
+
+template <typename Q, std::size_t NDIM>
+WindowedSeparatedConvolution<Q, NDIM>&
+WindowedSeparatedConvolution<Q, NDIM>::set_eps_loc(double tol) {
+    opts_.eps_loc = tol;
+    if (plan_) {
+        const double req_eps =
+            windowed_sumfact_detail::tighten_loose_windowed_eps(eps_, opts_.eps_loc);
+        if (std::abs(req_eps - plan_->eps()) > 1e-13 * std::max(req_eps, plan_->eps())) {
+            WindowedQuadratureConfig cfg;
+            cfg.k = k_;
+            cfg.eps = req_eps;
+            cfg.mu_user = mu_user_;
+            cfg.cell_width_L = cell_width_L_;
+            cfg.max_tree_level = plan_->n_max();
+            cfg.oversampling_M = opts_.oversampling_M;
+            cfg.gc_rank_Q = opts_.gc_rank_Q;
+            cfg.gamma_spiky_override = select_operator_gamma_spiky_override(k_);
+            cfg.kind = kind_;
+            cfg.custom_coeffs_user = custom_coeffs_user_;
+            cfg.custom_expnts_user = custom_expnts_user_;
+            auto built = get_or_build_plan_and_stencil(cfg);
+            plan_ = std::move(built.first);
+            stencil_cache_ = std::move(built.second);
+        }
+    }
+    return *this;
 }
 
 template <typename Q, std::size_t NDIM>
