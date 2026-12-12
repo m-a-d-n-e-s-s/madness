@@ -34,9 +34,9 @@ namespace madness {
     using apply_screen_t = std::function<double(const Key<NDIM>&)>;
 
     /// The screen as the tasks of an apply carry it: shared ownership, so the screen lives as long as
-    /// any task of the apply does, and nothing is stored on the function. Empty means no screen. The
-    /// tasks stay on the rank that creates them (apply_only refuses apply_randomize), so the handle
-    /// does not travel.
+    /// any task of the apply does, and nothing is stored on the function. Empty means no screen. A
+    /// task with a screen stays on the rank that creates it (apply_only refuses a screen with
+    /// apply_randomize), so only the empty handle travels.
     template <std::size_t NDIM>
     class ApplyScreenHandle {
         std::shared_ptr<const apply_screen_t<NDIM>> screen_;
@@ -48,9 +48,11 @@ namespace madness {
         explicit operator bool() const { return bool(screen_); }
         double operator()(const Key<NDIM>& key) const { return (*screen_)(key); }
 
+        /// the empty handle has nothing to send, and arrives as the default-constructed one
         template <typename Archive>
         void serialize(Archive&) {
-            MADNESS_EXCEPTION("no serialization of ApplyScreenHandle: the apply screen stays on its rank", 1);
+            MADNESS_CHECK_THROW(!screen_,
+                                "no serialization of ApplyScreenHandle: the apply screen stays on its rank");
         }
     };
 
