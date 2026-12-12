@@ -38,7 +38,7 @@ if(BUILD_TESTING)
   
   set(MRA_TEST_SOURCES testbsh.cc testproj.cc
       testpdiff.cc testdiff1Db.cc testgconv.cc testopdir.cc testinnerext.cc
-      testgaxpyext.cc testvmra.cc test_vectormacrotask.cc test_cloud.cc test_tree_state.cc testsolver.cc
+      testgaxpyext.cc testvmra.cc test_vectormacrotask.cc test_cloud.cc test_tree_state.cc test_verify_tree.cc testsolver.cc
       test_macrotaskpartitioner.cc test_QCCalculationParametersBase.cc test_memory_measurement.cc
       test_keybox.cc test_eval.cc test_mul_sparse.cc test_halo.cc interp3.cc test_displacements.cc
       test_truncate_tol.cc test_periodic_truncation.cc test_images_operator.cc
@@ -62,6 +62,7 @@ if(BUILD_TESTING)
   add_mpi_tests(mra test_mul_sparse "2" "MADmra;MADgtest" "unittests;short")
   # the halo only carries data between ranks, so the single-rank run above cannot exercise it
   add_mpi_tests(mra test_halo "2" "MADmra;MADgtest" "unittests;short")
+  add_mpi_tests(mra test_verify_tree "2" "MADmra;MADgtest" "unittests;short")
   add_mpi_tests(mra test_lbdeux "2" "MADmra;MADgtest" "unittests;short")
   # the screen answers only for boxes local to the rank; a remote box must screen nothing
   add_mpi_tests(mra test_apply_screen "2" "MADmra;MADgtest" "unittests;short")

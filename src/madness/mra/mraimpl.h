@@ -109,51 +109,73 @@ namespace madness {
     }
 
     template <typename T, std::size_t NDIM>
-    bool FunctionImpl<T,NDIM>::verify_parents_and_children() const {
-
-        // Ensure that parents and children exist appropriately
-        for (const auto& [key, node] : coeffs) {
-
-            if (key.level() > 0) {
-                const keyT parent = key.parent();
-                typename dcT::const_iterator pit = coeffs.find(parent).get();
-                if (pit == coeffs.end()) {
-                    print(world.rank(), "FunctionImpl: verify: MISSING PARENT",key,parent);
-                    std::cout.flush();
-                    return false;
-                    MADNESS_EXCEPTION("FunctionImpl: verify: MISSING PARENT", 0);
-                }
-                const nodeT& pnode = pit->second;
-                if (!pnode.has_children()) {
-                    print(world.rank(), "FunctionImpl: verify: PARENT THINKS IT HAS NO CHILDREN",key,parent);
-                    return false;
-                    std::cout.flush();
-                    MADNESS_EXCEPTION("FunctionImpl: verify: PARENT THINKS IT HAS NO CHILDREN", 0);
-                }
+    bool FunctionImpl<T,NDIM>::verify_keys_local(const std::vector<std::pair<keyT,int> >& checks) const {
+        bool ok = true;
+        int nproblem = 0;
+        for (const auto& [key, expected] : checks) {
+            MADNESS_CHECK(coeffs.is_local(key));
+            typename dcT::const_iterator it = coeffs.find(key).get();
+            const bool exists = (it != coeffs.end());
+            const char* problem = nullptr;
+            switch (expected) {
+            case verify_is_parent:
+                if (!exists) problem = "MISSING PARENT of an existing node";
+                else if (!it->second.has_children()) problem = "PARENT THINKS IT HAS NO CHILDREN, but one exists";
+                break;
+            case verify_is_child:
+                if (!exists) problem = "MISSING CHILD of a node with children";
+                break;
+            case verify_is_absent:
+                if (exists) problem = "UNEXPECTED CHILD of a node without children";
+                break;
+            default:
+                MADNESS_EXCEPTION("FunctionImpl: verify: unknown check", expected);
             }
-
-            for (KeyChildIterator<NDIM> kit(key); kit; ++kit) {
-                typename dcT::const_iterator cit = coeffs.find(kit.key()).get();
-                if (cit == coeffs.end()) {
-                    if (node.has_children()) {
-                        print(world.rank(), "FunctionImpl: verify: MISSING CHILD",key,kit.key());
-                        return false;
-                        std::cout.flush();
-                        MADNESS_EXCEPTION("FunctionImpl: verify: MISSING CHILD", 0);
-                    }
-                }
-                else {
-                    if (! node.has_children()) {
-                        print(world.rank(), "FunctionImpl: verify: UNEXPECTED CHILD",key,kit.key());
-                        return false;
-                        std::cout.flush();
-                        MADNESS_EXCEPTION("FunctionImpl: verify: UNEXPECTED CHILD", 0);
-                    }
-                }
+            if (problem) {
+                // a badly broken tree fails a check per node: report the first few only
+                if (++nproblem <= 10) print(world.rank(), "FunctionImpl: verify:", problem, key);
+                ok = false;
             }
         }
+        if (!ok) std::cout.flush();
+        return ok;
+    }
+
+    template <typename T, std::size_t NDIM>
+    bool FunctionImpl<T,NDIM>::verify_parents_and_children() const {
+
+        // Every node states what it expects of its parent and of each of its children.
+        // The owner of the parent or child checks the statement, so no node travels and
+        // nothing blocks per key: the statements go out in batches, one task per batch.
+        const std::size_t batch_size = 4096; // keeps a batch well below MAD_BUFFER_SIZE
+        std::vector<std::vector<std::pair<keyT,int> > > batch(world.size());
+        std::vector<Future<bool> > remote_ok;
+        bool ok = true;
+
+        auto flush = [&](ProcessID owner) {
+            auto& checks = batch[owner];
+            if (checks.empty()) return;
+            if (owner == world.rank()) ok = verify_keys_local(checks) && ok;
+            else remote_ok.push_back(woT::task(owner, &implT::verify_keys_local, checks));
+            checks.clear();
+        };
+        auto expect = [&](const keyT& key, int expected) {
+            const ProcessID owner = coeffs.owner(key);
+            batch[owner].emplace_back(key, expected);
+            if (batch[owner].size() >= batch_size) flush(owner);
+        };
+
+        for (const auto& [key, node] : coeffs) {
+            if (key.level() > 0) expect(key.parent(), verify_is_parent);
+            for (KeyChildIterator<NDIM> kit(key); kit; ++kit)
+                expect(kit.key(), node.has_children() ? verify_is_child : verify_is_absent);
+        }
+        for (ProcessID owner = 0; owner < world.size(); ++owner) flush(owner);
+
+        // every rank reaches the fence, whatever it found
         world.gop.fence();
-        return true;
+        for (auto& r : remote_ok) ok = r.get() && ok;
+        return ok;
     }
 
 

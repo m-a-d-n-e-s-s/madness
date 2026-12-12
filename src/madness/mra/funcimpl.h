@@ -3572,8 +3572,23 @@ template<size_t NDIM>
         /// check that parents and children are consistent
 
         /// will not check proper size of coefficients
-        /// global communication
+        /// global communication; collective, every rank must call it
+        /// @return true if nothing inconsistent involves a node of this rank; a failing
+        ///         check is reported by the rank that owns the offending key
         bool verify_parents_and_children() const;
+
+        /// what verify_parents_and_children() expects of a key
+        enum { verify_is_parent, ///< the key exists and has children
+               verify_is_child,  ///< the key exists
+               verify_is_absent  ///< the key does not exist
+        };
+
+        /// check a batch of expectations about keys this rank owns
+
+        /// helper of verify_parents_and_children(); no communication
+        /// @param[in] checks pairs of a local key and what is expected of it
+        /// @return true if every expectation holds
+        bool verify_keys_local(const std::vector<std::pair<keyT,int> >& checks) const;
 
         /// check that the tree state and the coeffs are consistent
 
