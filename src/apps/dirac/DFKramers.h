@@ -343,7 +343,7 @@ solve_real_kain_weights(const Tensor<double>& Q,
     double rcond = 1.0e-12;
     while (true) {
         Tensor<double> c = KAIN(Q, rcond);
-        if (c.absmax() < cabsmax) {
+        if (madness::is_finite(c) && c.absmax() < cabsmax) {
             return {c, false};
         }
         if (rcond < rcond_max) {
