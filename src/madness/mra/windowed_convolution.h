@@ -165,10 +165,7 @@ public:
         return *this;
     }
 
-    WindowedSeparatedConvolution& set_eps_loc(double tol) noexcept {
-        opts_.eps_loc = tol;
-        return *this;
-    }
+    WindowedSeparatedConvolution& set_eps_loc(double tol);
 
     void print_timer() const noexcept {}
     void reset_timer() const noexcept {}

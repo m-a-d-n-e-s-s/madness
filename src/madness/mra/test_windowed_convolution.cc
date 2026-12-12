@@ -1842,8 +1842,19 @@ void run_gate4(World& world, const SuiteOptions& opts, GateReporter& rep, Parity
         }
         world.gop.fence();
 
+        const auto count_live_world_objects = [](const World& w) -> std::size_t {
+            std::size_t live = 0;
+            for (const auto& id : w.get_object_ids()) {
+                auto p = w.ptr_from_id<void>(id);
+                if (p && *p != nullptr) {
+                    ++live;
+                }
+            }
+            return live;
+        };
+
         const auto [base_funcs, base_gb] = snapshot_function_memory(world);
-        std::size_t base_world_objs = world.get_object_ids().size();
+        std::size_t base_world_objs = count_live_world_objects(world);
         world.gop.max(base_world_objs);
 
         const int n_iters = opts.small ? 3 : 5;
@@ -1858,7 +1869,7 @@ void run_gate4(World& world, const SuiteOptions& opts, GateReporter& rep, Parity
         world.gop.fence();
 
         const auto [after_funcs, after_gb] = snapshot_function_memory(world);
-        std::size_t after_world_objs = world.get_object_ids().size();
+        std::size_t after_world_objs = count_live_world_objects(world);
         world.gop.max(after_world_objs);
 
         const long leaked_funcs = after_funcs - base_funcs;
@@ -1899,8 +1910,19 @@ void run_gate4(World& world, const SuiteOptions& opts, GateReporter& rep, Parity
         }
         world.gop.fence();
 
+        const auto count_live_world_objects_sp = [](const World& w) -> std::size_t {
+            std::size_t live = 0;
+            for (const auto& id : w.get_object_ids()) {
+                auto p = w.ptr_from_id<void>(id);
+                if (p && *p != nullptr) {
+                    ++live;
+                }
+            }
+            return live;
+        };
+
         const auto [sp_base_funcs, sp_base_gb] = snapshot_function_memory(world);
-        std::size_t sp_base_objs = world.get_object_ids().size();
+        std::size_t sp_base_objs = count_live_world_objects_sp(world);
         world.gop.max(sp_base_objs);
 
         std::size_t sp_depth = 0;
@@ -1933,7 +1955,7 @@ void run_gate4(World& world, const SuiteOptions& opts, GateReporter& rep, Parity
         world.gop.fence();
 
         const auto [sp_after_funcs, sp_after_gb] = snapshot_function_memory(world);
-        std::size_t sp_after_objs = world.get_object_ids().size();
+        std::size_t sp_after_objs = count_live_world_objects_sp(world);
         world.gop.max(sp_after_objs);
 
         const long sp_leaked_funcs = sp_after_funcs - sp_base_funcs;
@@ -2233,16 +2255,17 @@ void run_gate4(World& world, const SuiteOptions& opts, GateReporter& rep, Parity
             WindowedSeparatedConvolution<double, 3> wbsh_op =
                 WindowedBSHOperator(world, mu, 1e-5);
             std::vector<Function<double, 3>> nested_out(n_nested);
+            std::vector<std::vector<Function<double, 3>>> nested_batch(n_nested);
             auto nested_task = [&](std::size_t idx) -> bool {
                 if ((idx & 1u) == 0u) {
                     nested_out[idx] = madness::apply(bsh_op, rhs_tm0, false);
                 } else {
-                    auto vb = madness::apply(
+                    nested_batch[idx] = madness::apply(
                         world,
                         wbsh_op,
                         std::vector<Function<double, 3>>{rhs_tm0, rhs_tm0},
                         false);
-                    nested_out[idx] = vb[1];
+                    nested_out[idx] = nested_batch[idx][1];
                 }
                 return true;
             };
@@ -2261,6 +2284,188 @@ void run_gate4(World& world, const SuiteOptions& opts, GateReporter& rep, Parity
             }
             rep.check_le("Gate 4f taskq-nested scalar & batch apply rel L2 diff",
                          max_nested_diff, 1e-13);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // Gate 4g: PR #861 edge-case regressions ([4], [5], [6]/[13], [7], [9], [10])
+    // ------------------------------------------------------------------------
+    {
+        ScopedMraDefaults guard(world);
+        const int k = 8;
+        const double eps = 1e-8;
+        FunctionDefaults<3>::set_cubic_cell(0.0, 1.0);
+        FunctionDefaults<3>::set_k(k);
+        FunctionDefaults<3>::set_thresh(eps);
+        FunctionDefaults<3>::set_truncate_mode(1);
+
+        // [4] Boundary-flux guard: f == 1 on [0,1]^3 with normalized CustomGaussian gamma=1e4
+        {
+            const double gamma = 1e4;
+            const double c_norm = std::pow(gamma / madness::constants::pi, 1.5);
+            Tensor<double> coeff(1L);
+            Tensor<double> expnt(1L);
+            coeff(0L) = c_norm;
+            expnt(0L) = gamma;
+
+            WindowedSeparatedConvolution<double, 3> op_spiky(world, coeff, expnt, eps, k);
+            Function<double, 3> f_one = FunctionFactory<double, 3>(world)
+                                            .f([](const coord_3d&) { return 1.0; })
+                                            .k(k)
+                                            .thresh(eps)
+                                            .initial_level(0);
+            Function<double, 3> g_spiky = op_spiky(f_one);
+            const double sqrt_g = std::sqrt(gamma);
+            const double i1d_exact =
+                std::erf(sqrt_g) - (-std::expm1(-gamma)) / (sqrt_g * madness::constants::sqrt_pi);
+            const double i3d_exact = i1d_exact * i1d_exact * i1d_exact;
+            rep.check_le("Gate 4g [4] boundary-flux f==1 normalized Gaussian gamma=1e4 integral err",
+                         std::abs(g_spiky.trace() - i3d_exact), 1e-10);
+
+            // Also verify direct LegendreMomentOp::make_boundary_MT(gamma, true, true) integral matches i1d_exact.
+            LegendreMomentOp mop(k);
+            const Tensor<double> mt_bdy = mop.make_boundary_MT(gamma, true, true);
+            rep.check_le("Gate 4g [4] make_boundary_MT(1e4, true, true) (0,0) matches exact I_1D",
+                         std::abs(mt_bdy(0L, 0L) - i1d_exact), 1e-13);
+        }
+
+        // [10] Ultra-diffuse CustomGaussian (alpha_user=1e-210) never overflows w_scaled
+        {
+            Function<double, 3> f_one = FunctionFactory<double, 3>(world)
+                                            .f([](const coord_3d&) { return 1.0; })
+                                            .k(k)
+                                            .thresh(eps)
+                                            .initial_level(1);
+            const double f_int = f_one.trace();
+            for (double c_u : {1.0, 1e-10}) {
+                Tensor<double> coeff(1L);
+                Tensor<double> expnt(1L);
+                coeff(0L) = c_u;
+                expnt(0L) = 1e-210;
+                WindowedSeparatedConvolution<double, 3> op_ud(world, coeff, expnt, eps, k);
+                Function<double, 3> g_ud = op_ud(f_one);
+                const double g_norm = g_ud.norm2();
+                const double g_int = g_ud.trace();
+                const double ref_int = c_u * f_int; // L = 1 => L^3 = 1
+                rep.check_true("Gate 4g [10] ultra-diffuse CustomGaussian alpha=1e-210 finite",
+                               madness::is_finite(g_norm) && madness::is_finite(g_int));
+                rep.check_le("Gate 4g [10] ultra-diffuse CustomGaussian exact constant-kernel integral",
+                             std::abs(g_int - ref_int) / std::max(1e-30, std::abs(ref_int)), 1e-12);
+            }
+        }
+
+        // [7] set_eps_loc refreshes cached plan & stencil accuracy
+        {
+            FunctionDefaults<3>::set_cubic_cell(-6.0, 6.0);
+            FunctionDefaults<3>::set_thresh(1e-8);
+            Function<double, 3> f_g = FunctionFactory<double, 3>(world)
+                                          .f([](const coord_3d& r) {
+                                              const double dx = r[0] - 0.2;
+                                              const double dy = r[1] + 0.3;
+                                              const double dz = r[2] - 0.1;
+                                              return std::exp(-2.5 * (dx * dx + dy * dy + dz * dz));
+                                          })
+                                          .k(k)
+                                          .thresh(1e-8);
+            auto op_tightened = WindowedCoulombOperator(world, 1e-4, k);
+            op_tightened.set_eps_loc(1e-8);
+            auto op_ref8 = WindowedCoulombOperator(world, 1e-8, k);
+            Function<double, 3> v_tight = op_tightened(f_g);
+            Function<double, 3> v_ref8 = op_ref8(f_g);
+            const double rel_diff = (v_tight - v_ref8).norm2() / std::max(1e-16, v_ref8.norm2());
+            rep.check_le("Gate 4g [7] set_eps_loc(1e-8) updates plan().eps()",
+                         op_tightened.plan().eps(), 1e-8 * (1.0 + 1e-12));
+            rep.check_le("Gate 4g [7] set_eps_loc(1e-8) matches eps=1e-8 Coulomb apply",
+                         rel_diff, 1e-7);
+        }
+
+        // [5], [6], [13] Multi-op shared compressed pruning + destructive aliased batch clearing
+        {
+            FunctionDefaults<3>::set_cubic_cell(-8.0, 8.0);
+            FunctionDefaults<3>::set_thresh(1e-6);
+            Function<double, 3> f_comp = FunctionFactory<double, 3>(world)
+                                             .f([](const coord_3d& r) {
+                                                 const double r1 = (r[0] + 1.2) * (r[0] + 1.2) +
+                                                                   (r[1] - 0.4) * (r[1] - 0.4) +
+                                                                   (r[2] + 0.3) * (r[2] + 0.3);
+                                                 const double r2 = (r[0] - 1.5) * (r[0] - 1.5) +
+                                                                   (r[1] + 0.6) * (r[1] + 0.6) +
+                                                                   (r[2] - 0.5) * (r[2] - 0.5);
+                                                 return std::exp(-8.0 * r1) + 0.5 * std::exp(-25.0 * r2);
+                                             })
+                                             .k(k)
+                                             .thresh(1e-6);
+            f_comp.compress(true);
+            Function<double, 3> f_ref_copy = copy(f_comp, true);
+
+            // [5]: weak operator first, Coulomb second on shared compressed input
+            Tensor<double> c_weak(1L);
+            Tensor<double> e_weak(1L);
+            c_weak(0L) = 1e-12;
+            e_weak(0L) = 10.0;
+            WindowedSeparatedConvolution<double, 3> op_weak(world, c_weak, e_weak, 1e-6, k);
+            auto op_coul = WindowedCoulombOperator(world, 1e-6, k);
+
+            Function<double, 3> v_coul_ref = op_coul(f_ref_copy);
+            std::vector<const WindowedSeparatedConvolution<double, 3>*> multi_ops{&op_weak, &op_coul};
+            std::vector<Function<double, 3>> shared_in{f_comp, f_comp};
+            auto multi_out = WindowedSeparatedConvolution<double, 3>::apply_batch_on_world(
+                world, multi_ops, shared_in, true);
+            const double rel_multi =
+                (multi_out[1] - v_coul_ref).norm2() / std::max(1e-16, v_coul_ref.norm2());
+            rep.check_le("Gate 4g [5] multi-op shared compressed input max prune bound rel diff",
+                         rel_multi, 1e-6);
+
+            // [6] & [13]: destructive aliased compressed batch clears caller handles & preserves results
+            auto op_dest = WindowedCoulombOperator(world, 1e-6, k);
+            op_dest.destructive() = true;
+            std::vector<const WindowedSeparatedConvolution<double, 3>*> dest_ops{&op_dest, &op_dest};
+            std::vector<Function<double, 3>> dest_in{f_comp, f_comp};
+            auto dest_out = WindowedSeparatedConvolution<double, 3>::apply_batch_on_world(
+                world, dest_ops, dest_in, true);
+            const double rel_d0 =
+                (dest_out[0] - v_coul_ref).norm2() / std::max(1e-16, v_coul_ref.norm2());
+            const double rel_d1 =
+                (dest_out[1] - v_coul_ref).norm2() / std::max(1e-16, v_coul_ref.norm2());
+            rep.check_true("Gate 4g [13] destructive batch clears same-world caller handles",
+                           !dest_in[0].is_initialized() && !dest_in[1].is_initialized());
+            rep.check_le("Gate 4g [6] destructive aliased compressed batch slot 0 rel diff",
+                         rel_d0, 1e-6);
+            rep.check_le("Gate 4g [6] destructive aliased compressed batch slot 1 rel diff",
+                         rel_d1, 1e-6);
+        }
+
+        // [9] Dynamic slot registry & DynamicSlotArray support >128 concurrent active slots
+        {
+            constexpr std::size_t n_slots = 160;
+            std::vector<std::size_t> slots;
+            slots.reserve(n_slots);
+            madness::windowed_parallel_detail::DynamicSlotArray<int> arr;
+            bool all_distinct = true;
+            for (std::size_t i = 0; i < n_slots; ++i) {
+                const std::size_t s =
+                    madness::windowed_parallel_detail::WindowedThreadSlotRegistry::acquire_slot();
+                if (std::find(slots.begin(), slots.end(), s) != slots.end()) {
+                    all_distinct = false;
+                }
+                slots.push_back(s);
+                arr[s] = static_cast<int>(i + 1000);
+            }
+            bool values_ok = true;
+            for (std::size_t i = 0; i < n_slots; ++i) {
+                const int* p = arr.try_get(slots[i]);
+                if (p == nullptr || *p != static_cast<int>(i + 1000)) {
+                    values_ok = false;
+                }
+            }
+            for (std::size_t s : slots) {
+                madness::windowed_parallel_detail::WindowedThreadSlotRegistry::release_slot(s);
+            }
+            const std::size_t recycled =
+                madness::windowed_parallel_detail::WindowedThreadSlotRegistry::acquire_slot();
+            madness::windowed_parallel_detail::WindowedThreadSlotRegistry::release_slot(recycled);
+            rep.check_true("Gate 4g [9] >128 concurrent slots distinct, indexed, and recycled",
+                           all_distinct && values_ok && recycled < n_slots);
         }
     }
 

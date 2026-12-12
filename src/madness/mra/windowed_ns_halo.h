@@ -97,7 +97,6 @@ struct WindowedBatchTaskScope {
 
 namespace windowed_parallel_detail {
 
-inline constexpr std::size_t kMaxParallelChunks = 128;
 inline constexpr std::size_t kDefaultParallelGrain = 16;
 inline constexpr std::size_t kHeavyParallelGrain = 4;
 inline constexpr std::size_t kOverdecompPerThread = 4;
@@ -155,52 +154,58 @@ inline bool can_spawn_and_wait_parsec() noexcept {
 #endif
 }
 
-/// Compact worker-thread slot registry decoupling per-thread scratch storage (`O(N_threads)`)
-/// from over-decomposed `madness::Range` task counts (`O(8 * N_threads)`), with full reentrancy
-/// safety whenever a thread nested-executes tasks during `Future::get` / `ThreadPool::await`.
+/// Dynamically-growing worker-thread slot registry decoupling per-slot scratch storage
+/// from over-decomposed `madness::Range` task counts, with full reentrancy safety and
+/// zero fixed 128-slot ceiling (Fix [9]).
 class WindowedThreadSlotRegistry {
 public:
     static std::size_t acquire_slot() {
         auto& st = state();
         std::lock_guard<std::mutex> lock(st.mtx);
-        for (std::size_t w = 0; w < 2u; ++w) {
+        for (std::size_t w = 0; w < st.used_mask.size(); ++w) {
             const std::uint64_t free_bits = ~st.used_mask[w];
             if (free_bits != 0ULL) {
                 const std::size_t bit = static_cast<std::size_t>(__builtin_ctzll(free_bits));
                 const std::size_t slot = w * 64u + bit;
-                if (slot < kMaxParallelChunks) {
-                    st.used_mask[w] |= (1ULL << bit);
-                    std::size_t cur_hi = st.high_water.load(std::memory_order_relaxed);
-                    while (slot + 1u > cur_hi &&
-                           !st.high_water.compare_exchange_weak(
-                               cur_hi, slot + 1u, std::memory_order_release, std::memory_order_relaxed)) {
-                    }
-                    return slot;
-                }
+                st.used_mask[w] |= (1ULL << bit);
+                update_high_water(st, slot + 1u);
+                return slot;
             }
         }
-        MADNESS_EXCEPTION("WindowedThreadSlotRegistry: exceeded kMaxParallelChunks (128) active slots", 1);
-        return 0u;
+        const std::size_t w = st.used_mask.size();
+        st.used_mask.push_back(1ULL);
+        const std::size_t slot = w * 64u;
+        update_high_water(st, slot + 1u);
+        return slot;
     }
 
     static void release_slot(std::size_t slot) noexcept {
-        if (slot >= kMaxParallelChunks) return;
         auto& st = state();
         std::lock_guard<std::mutex> lock(st.mtx);
-        st.used_mask[slot / 64u] &= ~(1ULL << (slot % 64u));
+        const std::size_t w = slot / 64u;
+        if (w < st.used_mask.size()) {
+            st.used_mask[w] &= ~(1ULL << (slot % 64u));
+        }
     }
 
     static std::size_t slot_bound() noexcept {
-        return std::min<std::size_t>(
-            kMaxParallelChunks, state().high_water.load(std::memory_order_acquire));
+        return state().high_water.load(std::memory_order_acquire);
     }
 
 private:
     struct State {
         std::mutex mtx;
-        std::uint64_t used_mask[2] = {0ULL, 0ULL};
+        std::vector<std::uint64_t> used_mask{0ULL, 0ULL};
         std::atomic<std::size_t> high_water{1u};
     };
+
+    static void update_high_water(State& st, std::size_t needed) noexcept {
+        std::size_t cur_hi = st.high_water.load(std::memory_order_relaxed);
+        while (needed > cur_hi &&
+               !st.high_water.compare_exchange_weak(
+                   cur_hi, needed, std::memory_order_release, std::memory_order_relaxed)) {
+        }
+    }
 
     static State& state() {
         static State st;
@@ -208,50 +213,80 @@ private:
     }
 };
 
-struct TlsPrimarySlot {
-    std::size_t primary_slot = SIZE_MAX;
-    std::uint32_t active_depth = 0;
+/// Wait-free O(1) indexed, dynamically-growing per-slot scratch container.
+/// Allocates fixed 64-element blocks on demand so growing never invalidates
+/// references or pointers held concurrently by other worker slots.
+template <typename Elem>
+class DynamicSlotArray {
+public:
+    static constexpr std::size_t kBlockShift = 6;
+    static constexpr std::size_t kBlockSize = std::size_t(1) << kBlockShift;
+    static constexpr std::size_t kMaxBlocks = 1024; // up to 65,536 concurrent active slots
 
-    std::size_t get_or_init() {
-        if (primary_slot == SIZE_MAX) {
-            primary_slot = WindowedThreadSlotRegistry::acquire_slot();
-        }
-        return primary_slot;
-    }
-
-    ~TlsPrimarySlot() {
-        if (primary_slot != SIZE_MAX) {
-            WindowedThreadSlotRegistry::release_slot(primary_slot);
-            primary_slot = SIZE_MAX;
+    DynamicSlotArray() noexcept {
+        for (auto& p : blocks_) {
+            p.store(nullptr, std::memory_order_relaxed);
         }
     }
+
+    ~DynamicSlotArray() {
+        for (auto& p : blocks_) {
+            delete[] p.load(std::memory_order_relaxed);
+        }
+    }
+
+    DynamicSlotArray(const DynamicSlotArray&) = delete;
+    DynamicSlotArray& operator=(const DynamicSlotArray&) = delete;
+
+    Elem& operator[](std::size_t idx) {
+        const std::size_t b = idx >> kBlockShift;
+        const std::size_t o = idx & (kBlockSize - 1u);
+        MADNESS_CHECK(b < kMaxBlocks);
+        Elem* blk = blocks_[b].load(std::memory_order_acquire);
+        if (blk == nullptr) {
+            blk = ensure_block(b);
+        }
+        return blk[o];
+    }
+
+    const Elem* try_get(std::size_t idx) const noexcept {
+        const std::size_t b = idx >> kBlockShift;
+        const std::size_t o = idx & (kBlockSize - 1u);
+        if (b >= kMaxBlocks) return nullptr;
+        const Elem* blk = blocks_[b].load(std::memory_order_acquire);
+        return (blk != nullptr) ? &blk[o] : nullptr;
+    }
+
+    std::size_t allocated_bound() const noexcept {
+        return max_block_plus_one_.load(std::memory_order_acquire) << kBlockShift;
+    }
+
+private:
+    Elem* ensure_block(std::size_t b) {
+        std::lock_guard<std::mutex> lock(mtx_);
+        Elem* blk = blocks_[b].load(std::memory_order_relaxed);
+        if (blk == nullptr) {
+            blk = new Elem[kBlockSize]();
+            blocks_[b].store(blk, std::memory_order_release);
+            const std::size_t cur = max_block_plus_one_.load(std::memory_order_relaxed);
+            if (b + 1u > cur) {
+                max_block_plus_one_.store(b + 1u, std::memory_order_release);
+            }
+        }
+        return blk;
+    }
+
+    std::array<std::atomic<Elem*>, kMaxBlocks> blocks_;
+    std::atomic<std::size_t> max_block_plus_one_{0u};
+    std::mutex mtx_;
 };
-
-inline TlsPrimarySlot& this_thread_slot_state() {
-    static thread_local TlsPrimarySlot tls;
-    return tls;
-}
 
 class ScopedWorkerSlot {
 public:
-    ScopedWorkerSlot() {
-        auto& tls = this_thread_slot_state();
-        if (tls.active_depth == 0u) {
-            slot_ = tls.get_or_init();
-            is_overflow_ = false;
-        } else {
-            slot_ = WindowedThreadSlotRegistry::acquire_slot();
-            is_overflow_ = true;
-        }
-        ++tls.active_depth;
-    }
+    ScopedWorkerSlot() : slot_(WindowedThreadSlotRegistry::acquire_slot()) {}
 
     ~ScopedWorkerSlot() {
-        auto& tls = this_thread_slot_state();
-        --tls.active_depth;
-        if (is_overflow_) {
-            WindowedThreadSlotRegistry::release_slot(slot_);
-        }
+        WindowedThreadSlotRegistry::release_slot(slot_);
     }
 
     ScopedWorkerSlot(const ScopedWorkerSlot&) = delete;
@@ -261,7 +296,6 @@ public:
 
 private:
     std::size_t slot_ = 0;
-    bool is_overflow_ = false;
 };
 
 inline std::size_t slot_bound() noexcept {
@@ -1115,6 +1149,7 @@ public:
     explicit WindowedNSHaloExchange(World& world, std::size_t num_slots = 1)
         : baseT(world)
         , num_slots_(std::max<std::size_t>(1, num_slots))
+        , parent_masks_(num_slots_)
         , halo_candidates_(num_slots_)
         , key_replies_(num_slots_)
         , coarse_deltas_(num_slots_)
@@ -1126,6 +1161,15 @@ public:
     ~WindowedNSHaloExchange() override = default;
 
     std::size_t num_slots() const noexcept { return num_slots_; }
+
+    void recv_parent_masks(const std::vector<HaloCandidateMsg>& msgs) {
+        std::lock_guard<std::mutex> lock(mtx_);
+        for (const auto& m : msgs) {
+            if (m.slot < num_slots_) {
+                parent_masks_[m.slot].push_back(m);
+            }
+        }
+    }
 
     void recv_halo_candidates(const std::vector<HaloCandidateMsg>& msgs) {
         std::lock_guard<std::mutex> lock(mtx_);
@@ -1177,6 +1221,13 @@ public:
         }
     }
 
+    std::vector<HaloCandidateMsg> take_parent_masks(std::size_t slot = 0) {
+        std::lock_guard<std::mutex> lock(mtx_);
+        std::vector<HaloCandidateMsg> out;
+        if (slot < num_slots_) out.swap(parent_masks_[slot]);
+        return out;
+    }
+
     std::vector<HaloCandidateMsg> take_halo_candidates(std::size_t slot = 0) {
         std::lock_guard<std::mutex> lock(mtx_);
         std::vector<HaloCandidateMsg> out;
@@ -1222,6 +1273,7 @@ public:
 private:
     std::size_t num_slots_ = 1;
     std::mutex mtx_;
+    std::vector<std::vector<HaloCandidateMsg>> parent_masks_;
     std::vector<std::vector<HaloCandidateMsg>> halo_candidates_;
     std::vector<std::pair<ProcessID, std::vector<KeyQueryMsg>>> key_queries_;
     std::vector<std::vector<KeyReplyMsg<T>>> key_replies_;
@@ -1534,11 +1586,11 @@ public:
         const long twok_dims[3] = {twok, twok, twok};
         const Slice s0(0, kk - 1);
 
-        std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> tls_full_2k;
-        std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> tls_unf_2k;
-        std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> tls_work_2k;
-        std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> tls_child_k3;
-        std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> tls_work_k3;
+        windowed_parallel_detail::DynamicSlotArray<Tensor<T>> tls_full_2k;
+        windowed_parallel_detail::DynamicSlotArray<Tensor<T>> tls_unf_2k;
+        windowed_parallel_detail::DynamicSlotArray<Tensor<T>> tls_work_2k;
+        windowed_parallel_detail::DynamicSlotArray<Tensor<T>> tls_child_k3;
+        windowed_parallel_detail::DynamicSlotArray<Tensor<T>> tls_work_k3;
 
         std::vector<std::size_t> active_ints;
         for (int j = 0; j < n_max_tree_; ++j) {
@@ -1745,10 +1797,10 @@ public:
                 auto& batch = parent_outbox[static_cast<std::size_t>(p)];
                 if (batch.empty()) continue;
                 if (p == me) {
-                    ex.recv_halo_candidates(batch);
+                    ex.recv_parent_masks(batch);
                 } else {
                     ex.send(static_cast<ProcessID>(p),
-                            &windowed_halo_detail::WindowedNSHaloExchange<T>::recv_halo_candidates,
+                            &windowed_halo_detail::WindowedNSHaloExchange<T>::recv_parent_masks,
                             batch);
                 }
             }
@@ -1756,7 +1808,7 @@ public:
 
             for (std::size_t b = 0; b < B; ++b) {
                 auto* ws = ws_list[b];
-                for (const auto& msg : ex.take_halo_candidates(ws->slot_)) {
+                for (const auto& msg : ex.take_parent_masks(ws->slot_)) {
                     const int pj = static_cast<int>(msg.key.level());
                     const std::size_t pidx = ws->find_owned_real_index(pj, msg.key);
                     if (pidx != SIZE_MAX) {
@@ -2895,10 +2947,10 @@ private:
             serial_range_.max_s_int_level >= 0 &&
             serial_range_.min_s_int_level <= serial_range_.max_s_int_level) {
             const int j_stop = std::max(0, serial_range_.min_s_int_level);
-            std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> tls_box_2k;
-            std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> tls_work_2k;
-            std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> tls_w1_k3;
-            std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> tls_w2_k3;
+            windowed_parallel_detail::DynamicSlotArray<Tensor<T>> tls_box_2k;
+            windowed_parallel_detail::DynamicSlotArray<Tensor<T>> tls_work_2k;
+            windowed_parallel_detail::DynamicSlotArray<Tensor<T>> tls_w1_k3;
+            windowed_parallel_detail::DynamicSlotArray<Tensor<T>> tls_w2_k3;
             std::vector<std::size_t> int_indices;
 
             for (int j = n_max_tree_ - 1; j >= j_stop; --j) {
@@ -3278,10 +3330,10 @@ private:
 
         // Top-down pass across levels `1 .. n_max_tree_`, expanding all 8 children of every
         // internal node in parallel without requiring explicit leaf entries in `f_comp.coeffs`.
-        std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> tls_full_2k;
-        std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> tls_unf_2k;
-        std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> tls_work_2k;
-        std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> tls_w1_k3;
+        windowed_parallel_detail::DynamicSlotArray<Tensor<T>> tls_full_2k;
+        windowed_parallel_detail::DynamicSlotArray<Tensor<T>> tls_unf_2k;
+        windowed_parallel_detail::DynamicSlotArray<Tensor<T>> tls_work_2k;
+        windowed_parallel_detail::DynamicSlotArray<Tensor<T>> tls_w1_k3;
 
         for (int j = 1; j <= n_max_tree_; ++j) {
             auto& ld = levels_[static_cast<std::size_t>(j)];
@@ -3463,12 +3515,12 @@ private:
             }
         }
 
-        std::array<std::vector<std::vector<windowed_halo_detail::PackedKeyFlag>>,
-                   windowed_parallel_detail::kMaxParallelChunks>
+        windowed_parallel_detail::DynamicSlotArray<
+            std::vector<std::vector<windowed_halo_detail::PackedKeyFlag>>>
             h1_packed_tls;
-        std::array<std::vector<KeyFlagVec>, windowed_parallel_detail::kMaxParallelChunks> h1_key_tls;
-        std::array<std::vector<std::vector<std::pair<std::uint32_t, std::uint8_t>>>,
-                   windowed_parallel_detail::kMaxParallelChunks>
+        windowed_parallel_detail::DynamicSlotArray<std::vector<KeyFlagVec>> h1_key_tls;
+        windowed_parallel_detail::DynamicSlotArray<
+            std::vector<std::vector<std::pair<std::uint32_t, std::uint8_t>>>>
             near_real_tls;
 
         if (!h1_slices.empty()) {
@@ -3692,12 +3744,16 @@ private:
         std::vector<KeyFlagVec> h1_key_lvls(n_lvls);
 
         const std::size_t h1_slot_lim = windowed_parallel_detail::slot_bound();
+        const std::size_t near_lim = std::min(h1_slot_lim, near_real_tls.allocated_bound());
+        const std::size_t h1p_lim = std::min(h1_slot_lim, h1_packed_tls.allocated_bound());
+        const std::size_t h1k_lim = std::min(h1_slot_lim, h1_key_tls.allocated_bound());
         for (int j = 1; j <= n_max_tree_; ++j) {
             const std::size_t sj = static_cast<std::size_t>(j);
             auto& ld = levels_[sj];
-            for (std::size_t cid = 0; cid < h1_slot_lim; ++cid) {
-                if (!near_real_tls[cid].empty()) {
-                    for (const auto& [ridx, nbits] : near_real_tls[cid][sj]) {
+            for (std::size_t cid = 0; cid < near_lim; ++cid) {
+                const auto* slot_near = near_real_tls.try_get(cid);
+                if (slot_near != nullptr && !slot_near->empty()) {
+                    for (const auto& [ridx, nbits] : (*slot_near)[sj]) {
                         auto& trn = ld.owned_real[ridx];
                         if ((nbits & 1u) != 0u) trn.near_internal_4b1 = true;
                         if ((nbits & 2u) != 0u) trn.near_internal_4b2 = true;
@@ -3706,28 +3762,32 @@ private:
             }
             if (j <= windowed_halo_detail::kMaxPackedKeyLevel) {
                 std::size_t total_p = 0;
-                for (std::size_t cid = 0; cid < h1_slot_lim; ++cid) {
-                    if (!h1_packed_tls[cid].empty()) total_p += h1_packed_tls[cid][sj].size();
+                for (std::size_t cid = 0; cid < h1p_lim; ++cid) {
+                    const auto* slot_p = h1_packed_tls.try_get(cid);
+                    if (slot_p != nullptr && !slot_p->empty()) total_p += (*slot_p)[sj].size();
                 }
                 auto& h1p = h1_packed_lvls[sj];
                 h1p.reserve(total_p);
-                for (std::size_t cid = 0; cid < h1_slot_lim; ++cid) {
-                    if (!h1_packed_tls[cid].empty()) {
-                        const auto& src = h1_packed_tls[cid][sj];
+                for (std::size_t cid = 0; cid < h1p_lim; ++cid) {
+                    const auto* slot_p = h1_packed_tls.try_get(cid);
+                    if (slot_p != nullptr && !slot_p->empty()) {
+                        const auto& src = (*slot_p)[sj];
                         h1p.insert(h1p.end(), src.begin(), src.end());
                     }
                 }
                 windowed_halo_detail::sort_and_merge_packed_flags(h1p);
             } else {
                 std::size_t total_k = 0;
-                for (std::size_t cid = 0; cid < h1_slot_lim; ++cid) {
-                    if (!h1_key_tls[cid].empty()) total_k += h1_key_tls[cid][sj].size();
+                for (std::size_t cid = 0; cid < h1k_lim; ++cid) {
+                    const auto* slot_k = h1_key_tls.try_get(cid);
+                    if (slot_k != nullptr && !slot_k->empty()) total_k += (*slot_k)[sj].size();
                 }
                 auto& h1k = h1_key_lvls[sj];
                 h1k.reserve(total_k);
-                for (std::size_t cid = 0; cid < h1_slot_lim; ++cid) {
-                    if (!h1_key_tls[cid].empty()) {
-                        const auto& src = h1_key_tls[cid][sj];
+                for (std::size_t cid = 0; cid < h1k_lim; ++cid) {
+                    const auto* slot_k = h1_key_tls.try_get(cid);
+                    if (slot_k != nullptr && !slot_k->empty()) {
+                        const auto& src = (*slot_k)[sj];
                         h1k.insert(h1k.end(), src.begin(), src.end());
                     }
                 }
@@ -3814,10 +3874,9 @@ private:
             }
         }
 
-        std::array<std::vector<std::vector<std::uint64_t>>,
-                   windowed_parallel_detail::kMaxParallelChunks>
+        windowed_parallel_detail::DynamicSlotArray<std::vector<std::vector<std::uint64_t>>>
             h2_packed_tls;
-        std::array<std::vector<std::vector<Key<3>>>, windowed_parallel_detail::kMaxParallelChunks>
+        windowed_parallel_detail::DynamicSlotArray<std::vector<std::vector<Key<3>>>>
             h2_key_tls;
 
         if (!h2_slices.empty()) {
@@ -3896,6 +3955,8 @@ private:
 
         // Merge sorted unique `(H1, H2_Ghost)` per level, unpacking `Key<3>` ONCE per unique virtual node.
         const std::size_t h2_slot_lim = windowed_parallel_detail::slot_bound();
+        const std::size_t h2p_lim = std::min(h2_slot_lim, h2_packed_tls.allocated_bound());
+        const std::size_t h2k_lim = std::min(h2_slot_lim, h2_key_tls.allocated_bound());
         for (int j = 1; j <= n_max_tree_; ++j) {
             const std::size_t sj = static_cast<std::size_t>(j);
             auto& vf = virt_flags[sj];
@@ -3904,14 +3965,16 @@ private:
                 const Level lvl = static_cast<Level>(j);
                 const auto& h1p = h1_packed_lvls[sj];
                 std::size_t total_h2 = 0;
-                for (std::size_t cid = 0; cid < h2_slot_lim; ++cid) {
-                    if (!h2_packed_tls[cid].empty()) total_h2 += h2_packed_tls[cid][sj].size();
+                for (std::size_t cid = 0; cid < h2p_lim; ++cid) {
+                    const auto* slot_p = h2_packed_tls.try_get(cid);
+                    if (slot_p != nullptr && !slot_p->empty()) total_h2 += (*slot_p)[sj].size();
                 }
                 std::vector<std::uint64_t> h2p;
                 h2p.reserve(total_h2);
-                for (std::size_t cid = 0; cid < h2_slot_lim; ++cid) {
-                    if (!h2_packed_tls[cid].empty()) {
-                        const auto& src = h2_packed_tls[cid][sj];
+                for (std::size_t cid = 0; cid < h2p_lim; ++cid) {
+                    const auto* slot_p = h2_packed_tls.try_get(cid);
+                    if (slot_p != nullptr && !slot_p->empty()) {
+                        const auto& src = (*slot_p)[sj];
                         h2p.insert(h2p.end(), src.begin(), src.end());
                     }
                 }
@@ -3954,14 +4017,16 @@ private:
             } else {
                 const auto& h1k = h1_key_lvls[sj];
                 std::size_t total_h2 = 0;
-                for (std::size_t cid = 0; cid < h2_slot_lim; ++cid) {
-                    if (!h2_key_tls[cid].empty()) total_h2 += h2_key_tls[cid][sj].size();
+                for (std::size_t cid = 0; cid < h2k_lim; ++cid) {
+                    const auto* slot_k = h2_key_tls.try_get(cid);
+                    if (slot_k != nullptr && !slot_k->empty()) total_h2 += (*slot_k)[sj].size();
                 }
                 std::vector<Key<3>> h2k;
                 h2k.reserve(total_h2);
-                for (std::size_t cid = 0; cid < h2_slot_lim; ++cid) {
-                    if (!h2_key_tls[cid].empty()) {
-                        const auto& src = h2_key_tls[cid][sj];
+                for (std::size_t cid = 0; cid < h2k_lim; ++cid) {
+                    const auto* slot_k = h2_key_tls.try_get(cid);
+                    if (slot_k != nullptr && !slot_k->empty()) {
+                        const auto& src = (*slot_k)[sj];
                         h2k.insert(h2k.end(), src.begin(), src.end());
                     }
                 }
@@ -4068,7 +4133,7 @@ private:
 
         // Single top-down pass (`j = 1 .. n_max_tree`) prolonging each virtual box once via `general_fast_transform`.
         const long k_dims[3] = {kk, kk, kk};
-        std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> prolong_work1;
+        windowed_parallel_detail::DynamicSlotArray<Tensor<T>> prolong_work1;
         for (int j = 1; j <= n_max_tree_; ++j) {
             auto& pl_j = prolong_levels[static_cast<std::size_t>(j)];
             if (pl_j.empty()) continue;
@@ -4295,8 +4360,8 @@ private:
 
         std::vector<RestrictAccum> leaf_contribs;
         const long k_dims[3] = {kk, kk, kk};
-        std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> r_work1;
-        std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> r_work2;
+        windowed_parallel_detail::DynamicSlotArray<Tensor<T>> r_work1;
+        windowed_parallel_detail::DynamicSlotArray<Tensor<T>> r_work2;
 
         struct ParentRestrictSlot {
             Tensor<T>* dst = nullptr;
@@ -4534,8 +4599,8 @@ private:
 
         if (!unpromoted_groups.empty()) {
             const long k_dims[3] = {kk, kk, kk};
-            std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> u_work1;
-            std::array<Tensor<T>, windowed_parallel_detail::kMaxParallelChunks> u_work2;
+            windowed_parallel_detail::DynamicSlotArray<Tensor<T>> u_work1;
+            windowed_parallel_detail::DynamicSlotArray<Tensor<T>> u_work2;
             windowed_parallel_detail::parallel_for_chunks(
                 world_,
                 unpromoted_groups.size(),

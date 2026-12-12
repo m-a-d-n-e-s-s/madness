@@ -76,9 +76,9 @@ namespace madness {
 
 namespace windowed_sumfact_detail {
 
+using windowed_parallel_detail::DynamicSlotArray;
 using windowed_parallel_detail::kDefaultParallelGrain;
 using windowed_parallel_detail::kHeavyParallelGrain;
-using windowed_parallel_detail::kMaxParallelChunks;
 using windowed_parallel_detail::parallel_for_chunks;
 
 inline constexpr std::size_t kSumFactSweepGrain = 2;
@@ -1169,11 +1169,11 @@ struct SumFactScratch3D {
     UninitAlignedBuf<T> buf_x;
     UninitAlignedBuf<T> buf_xy;
     UninitAlignedBuf<double> z_op_buf;
-    std::array<UninitAlignedBuf<T>, kMaxParallelChunks> tmp_blocks;
-    std::array<UninitAlignedBuf<T>, kMaxParallelChunks> svd_blocks;
-    std::array<UninitAlignedBuf<T>, kMaxParallelChunks> svd_t_blocks;
-    std::array<Tensor<T>, kMaxParallelChunks> self_work1;
-    std::array<Tensor<T>, kMaxParallelChunks> self_work2;
+    DynamicSlotArray<UninitAlignedBuf<T>> tmp_blocks;
+    DynamicSlotArray<UninitAlignedBuf<T>> svd_blocks;
+    DynamicSlotArray<UninitAlignedBuf<T>> svd_t_blocks;
+    DynamicSlotArray<Tensor<T>> self_work1;
+    DynamicSlotArray<Tensor<T>> self_work2;
 
     void ensure_sweep_slot(std::size_t cid, std::size_t max_blk, std::size_t max_svd_blk) {
         tmp_blocks[cid].ensure(max_blk);
@@ -1221,8 +1221,7 @@ public:
     ~SumFactScratchLease() {
         if (!ptr_) return;
         ptr_->trim_after_call();
-        const std::size_t max_pooled =
-            std::min<std::size_t>(kMaxParallelChunks, ThreadPool::size() + 2u);
+        const std::size_t max_pooled = ThreadPool::size() + 2u;
         auto& st = pool_state();
         std::lock_guard<std::mutex> lock(st.mtx);
         if (st.free_list.size() < max_pooled) {
@@ -2741,9 +2740,10 @@ struct WindowedOrbitalExecContext {
             }
 
             if (!gc_leaves.empty()) {
-                std::array<Tensor<T>, kMaxParallelChunks> gc_tmp_k3;
-                std::array<Tensor<T>, kMaxParallelChunks> gc_w1_k3;
-                std::array<Tensor<T>, kMaxParallelChunks> gc_w2_k3;
+                DynamicSlotArray<Tensor<T>> gc_tmp_k3;
+                DynamicSlotArray<Tensor<T>> gc_w1_k3;
+                DynamicSlotArray<Tensor<T>> gc_w2_k3;
+                const auto is_per = ws.is_periodic();
                 parallel_for_chunks(
                     exec_world,
                     gc_leaves.size(),
@@ -2751,12 +2751,38 @@ struct WindowedOrbitalExecContext {
                     [&](std::size_t b, std::size_t e_hi, std::size_t cid) {
                         for (std::size_t idx = b; idx < e_hi; ++idx) {
                             const GCLeafRef& item = gc_leaves[idx];
-                            plan.accumulate_gc_leaf_3d(item.level,
-                                                       item.rn->s_in,
-                                                       item.rn->s_out,
-                                                       gc_tmp_k3[cid],
-                                                       gc_w1_k3[cid],
-                                                       gc_w2_k3[cid]);
+                            const auto& tr = item.rn->key.translation();
+                            const Translation dom_m1 = (Translation(1) << item.level) - 1;
+                            const bool clip_lo_x = (!is_per[0]) && (tr[0] == 0);
+                            const bool clip_hi_x = (!is_per[0]) && (tr[0] == dom_m1);
+                            const bool clip_lo_y = (!is_per[1]) && (tr[1] == 0);
+                            const bool clip_hi_y = (!is_per[1]) && (tr[1] == dom_m1);
+                            const bool clip_lo_z = (!is_per[2]) && (tr[2] == 0);
+                            const bool clip_hi_z = (!is_per[2]) && (tr[2] == dom_m1);
+                            const bool is_bdy = clip_lo_x || clip_hi_x || clip_lo_y || clip_hi_y ||
+                                                clip_lo_z || clip_hi_z;
+                            if (!is_bdy) {
+                                plan.accumulate_gc_leaf_3d(item.level,
+                                                           item.rn->s_in,
+                                                           item.rn->s_out,
+                                                           gc_tmp_k3[cid],
+                                                           gc_w1_k3[cid],
+                                                           gc_w2_k3[cid]);
+                            } else {
+                                const double loc_tol = f_impl->truncate_tol(eff_tol, item.rn->key);
+                                plan.accumulate_gc_leaf_3d_boundary(
+                                    item.level,
+                                    clip_lo_x, clip_hi_x,
+                                    clip_lo_y, clip_hi_y,
+                                    clip_lo_z, clip_hi_z,
+                                    item.rn->s_normf,
+                                    loc_tol,
+                                    item.rn->s_in,
+                                    item.rn->s_out,
+                                    gc_tmp_k3[cid],
+                                    gc_w1_k3[cid],
+                                    gc_w2_k3[cid]);
+                            }
                         }
                     });
             }
@@ -2794,8 +2820,8 @@ struct WindowedOrbitalExecContext {
             return 2u;
         };
 
-        std::array<Tensor<T>, kMaxParallelChunks> h1t_tmp_k3;
-        std::array<Tensor<T>, kMaxParallelChunks> h1t_w1_k3;
+        DynamicSlotArray<Tensor<T>> h1t_tmp_k3;
+        DynamicSlotArray<Tensor<T>> h1t_w1_k3;
 
         struct LevelInputReleaseGuard {
             WindowedNSHaloWorkspace<T>& ws;

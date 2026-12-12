@@ -50,7 +50,8 @@ namespace madness {
 
         template <typename Archive>
         void serialize(Archive&) {
-            MADNESS_EXCEPTION("no serialization of ApplyScreenHandle: the apply screen stays on its rank", 1);
+            MADNESS_CHECK_THROW(!screen_,
+                                "no serialization of ApplyScreenHandle: the apply screen stays on its rank");
         }
     };
 

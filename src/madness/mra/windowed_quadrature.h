@@ -53,6 +53,7 @@
 #include <complex>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <limits>
 #include <mutex>
 #include <utility>
@@ -340,6 +341,172 @@ public:
         return MT;
     }
 
+    /// Return k x k transposed 1D operator MT(in_deg, out_deg) for a spiky Gaussian
+    /// on `[0, 1]` with zero extension outside exterior domain boundaries (`clip_left`
+    /// at `x = 0` and/or `clip_right` at `x = 1`). Reduces to `make_MT(gamma)` when
+    /// `!clip_left && !clip_right`, and matches box-clipped `T_{00}(gamma)` when both hold.
+    Tensor<double> make_boundary_MT(double gamma, bool clip_left, bool clip_right) const {
+        Tensor<double> MT = make_MT(gamma);
+        if (!clip_left && !clip_right) {
+            return MT;
+        }
+        MADNESS_CHECK(gamma > 0.0);
+
+        struct GLRule {
+            std::vector<double> x;
+            std::vector<double> w;
+        };
+        auto get_gl01 = [](int n) -> const GLRule& {
+            static std::mutex s_gl_mtx;
+            static std::deque<std::pair<int, GLRule>> s_gl_cache;
+            std::lock_guard<std::mutex> lock(s_gl_mtx);
+            for (const auto& kv : s_gl_cache) {
+                if (kv.first == n) return kv.second;
+            }
+            GLRule rule;
+            rule.x.resize(static_cast<std::size_t>(n));
+            rule.w.resize(static_cast<std::size_t>(n));
+            if (n == 1) {
+                rule.x[0] = 0.5;
+                rule.w[0] = 1.0;
+            } else {
+                Tensor<double> J(static_cast<long>(n), static_cast<long>(n));
+                J = 0.0;
+                for (int i = 1; i < n; ++i) {
+                    const double di = static_cast<double>(i);
+                    const double beta = di / std::sqrt(4.0 * di * di - 1.0);
+                    J(i - 1, i) = beta;
+                    J(i, i - 1) = beta;
+                }
+                Tensor<double> V;
+                Tensor<double> evals;
+                syev(J, V, evals);
+                for (int q = 0; q < n; ++q) {
+                    rule.x[static_cast<std::size_t>(q)] = 0.5 * (evals(q) + 1.0);
+                    const double v0 = V(0L, q);
+                    rule.w[static_cast<std::size_t>(q)] = v0 * v0;
+                }
+            }
+            s_gl_cache.emplace_back(n, std::move(rule));
+            return s_gl_cache.back().second;
+        };
+
+        auto eval_shifted_legendre = [](double x, int k, double* phi) noexcept {
+            const double u = 2.0 * x - 1.0;
+            double p0 = 1.0;
+            phi[0] = 1.0;
+            if (k > 1) {
+                double p1 = u;
+                phi[1] = std::sqrt(3.0) * p1;
+                for (int n = 1; n + 1 < k; ++n) {
+                    const double p2 =
+                        ((2 * n + 1) * u * p1 - n * p0) / static_cast<double>(n + 1);
+                    phi[n + 1] = std::sqrt(static_cast<double>(2 * (n + 1) + 1)) * p2;
+                    p0 = p1;
+                    p1 = p2;
+                }
+            }
+        };
+
+        const int ns = 32;
+        const int nt = std::max(k_, 8);
+        const GLRule& gl_s = get_gl01(ns);
+        const GLRule& gl_t = get_gl01(nt);
+
+        const double sqrt_g = std::sqrt(gamma);
+        const double inv_sqrt_g = 1.0 / sqrt_g;
+        const double s_max = std::min(9.0, sqrt_g);
+        const double pref = -s_max * constants::inv_sqrt_pi * inv_sqrt_g;
+
+        std::vector<double> phi_x(static_cast<std::size_t>(k_));
+        std::vector<double> phi_y(static_cast<std::size_t>(k_));
+        std::vector<double> d_left(
+            static_cast<std::size_t>(k_) * static_cast<std::size_t>(k_), 0.0);
+
+        for (int is = 0; is < ns; ++is) {
+            const double s = s_max * gl_s.x[static_cast<std::size_t>(is)];
+            const double ws = pref * gl_s.w[static_cast<std::size_t>(is)] * s * std::exp(-s * s);
+            if (ws == 0.0) continue;
+            for (int it = 0; it < nt; ++it) {
+                const double t = gl_t.x[static_cast<std::size_t>(it)];
+                const double w_st = ws * gl_t.w[static_cast<std::size_t>(it)];
+                const double x = (s * t) * inv_sqrt_g;
+                const double y = -(s * (1.0 - t)) * inv_sqrt_g;
+                eval_shifted_legendre(x, k_, phi_x.data());
+                eval_shifted_legendre(y, k_, phi_y.data());
+                for (int out_i = 0; out_i < k_; ++out_i) {
+                    const double c_i = w_st * phi_x[static_cast<std::size_t>(out_i)];
+                    double* row = d_left.data() + static_cast<std::size_t>(out_i) * static_cast<std::size_t>(k_);
+                    for (int in_j = 0; in_j < k_; ++in_j) {
+                        row[static_cast<std::size_t>(in_j)] += c_i * phi_y[static_cast<std::size_t>(in_j)];
+                    }
+                }
+            }
+        }
+
+        double* mt_ptr = MT.ptr();
+        for (int out_i = 0; out_i < k_; ++out_i) {
+            const double* row = d_left.data() + static_cast<std::size_t>(out_i) * static_cast<std::size_t>(k_);
+            for (int in_j = 0; in_j < k_; ++in_j) {
+                const double dl = row[static_cast<std::size_t>(in_j)];
+                double delta = 0.0;
+                if (clip_left) delta += dl;
+                if (clip_right) delta += (((out_i + in_j) & 1) ? -dl : dl);
+                mt_ptr[static_cast<std::size_t>(in_j) * static_cast<std::size_t>(k_) +
+                       static_cast<std::size_t>(out_i)] += delta;
+            }
+        }
+        return MT;
+    }
+
+    /// Apply `(M_x \otimes M_y \otimes M_z)` using distinct per-axis transposed `k x k` matrices.
+    template <typename T>
+    void apply_separable_MT_3d(const Tensor<double>& MT_x,
+                               const Tensor<double>& MT_y,
+                               const Tensor<double>& MT_z,
+                               const Tensor<T>& s_in,
+                               Tensor<T>& s_out,
+                               Tensor<T>& work1,
+                               Tensor<T>& work2) const {
+        const long kk = static_cast<long>(k_);
+        MADNESS_CHECK(s_in.ndim() == 3 && s_in.dim(0) == kk && s_in.dim(1) == kk && s_in.dim(2) == kk);
+        MADNESS_CHECK(MT_x.iscontiguous() && MT_y.iscontiguous() && MT_z.iscontiguous());
+
+        ensure_cube_buffer(s_out, kk);
+        ensure_cube_buffer(work1, kk);
+
+        const T* src_ptr = nullptr;
+        if (s_in.iscontiguous() && s_in.ptr() != s_out.ptr() && s_in.ptr() != work1.ptr()) {
+            src_ptr = s_in.ptr();
+        } else {
+            work2 = copy(s_in);
+            src_ptr = work2.ptr();
+        }
+
+        const long dimi = kk * kk;
+        if constexpr (std::is_same_v<T, double>) {
+            mTxmq(dimi, kk, kk, s_out.ptr(), src_ptr, MT_x.ptr());
+            mTxmq(dimi, kk, kk, work1.ptr(), s_out.ptr(), MT_y.ptr());
+            mTxmq(dimi, kk, kk, s_out.ptr(), work1.ptr(), MT_z.ptr());
+        } else {
+            auto mode_contract = [kk, dimi](T* dst, const T* a, const double* b) noexcept {
+                for (long i = 0; i < dimi; ++i) {
+                    T* dst_row = dst + i * kk;
+                    for (long j = 0; j < kk; ++j) {
+                        T acc(0);
+                        for (long m = 0; m < kk; ++m) {
+                            acc += a[m * dimi + i] * b[m * kk + j];
+                        }
+                        dst_row[j] = acc;
+                    }
+                }
+            };
+            mode_contract(s_out.ptr(), src_ptr, MT_x.ptr());
+            mode_contract(work1.ptr(), s_out.ptr(), MT_y.ptr());
+            mode_contract(s_out.ptr(), work1.ptr(), MT_z.ptr());
+        }
+    }
+
     /// Apply M^{\otimes 3} using a precomputed k x k lower-triangular MT Tensor via MADNESS `fast_transform`.
     template <typename T>
     void apply_MT_3d(const Tensor<double>& MT,
@@ -523,6 +690,8 @@ public:
 
             const double log_L = std::log(cell_width_L_);
             const double log_pi = std::log(constants::pi);
+            const double l_cubed = cell_width_L_ * cell_width_L_ * cell_width_L_;
+            const double log_alpha_const_cut = std::log(1e-16);
             const std::size_t n_custom = cfg.custom_coeffs_user.size();
             terms_.reserve(n_custom);
             for (std::size_t idx = 0; idx < n_custom; ++idx) {
@@ -534,7 +703,39 @@ public:
 
                 const double log_alpha_user = std::log(alpha_user);
                 const double tp = 0.5 * log_alpha_user + log_L;
-                const double w_scaled = c_user * std::exp(1.5 * (log_pi - log_alpha_user));
+                const double log_alpha_sim = 2.0 * tp;
+                const double log_w =
+                    std::log(std::abs(c_user)) + 1.5 * (log_pi - log_alpha_user);
+                const int n_diff = static_cast<int>(std::floor((log_alpha_sim - log_gd) / two_ln2));
+
+                // Ultra-diffuse guard (Fix [10]): when alpha_sim <= 1e-16 (or log_w > 700 with
+                // n_diff < 0), exp(-alpha_sim * r_sim^2) == 1 to machine precision across [0, 1]^3;
+                // fold directly into the root constant kernel without overflowing (pi / alpha)^{3/2}.
+                if (log_alpha_sim <= log_alpha_const_cut || (log_w > 700.0 && n_diff < 0)) {
+                    w_const_sim_ += c_user * cell_width_L_;
+                    w_const_scaled_ += c_user * l_cubed;
+                    continue;
+                }
+                MADNESS_CHECK_THROW(
+                    log_w <= 700.0,
+                    "WindowedQuadraturePlan: CustomGaussian weight_scaled overflows IEEE-754 double");
+                const double w_scaled =
+                    (log_w > -745.0) ? std::copysign(std::exp(log_w), c_user) : 0.0;
+                if (w_scaled == 0.0) continue;
+
+                const int n_spiky_raw =
+                    static_cast<int>(std::floor((log_alpha_sim - log_gs) / two_ln2));
+                // Boundary-flux guard (Fix [4]): keep custom Gaussians whose box-boundary flux
+                // 3*|w|/sqrt(pi*gamma_n) exceeds 0.1*eps out of moment-only GC so interior/exterior
+                // jumps and boundary-nonzero leaves use exact box-clipped T/R stencils.
+                const double log_bdy_lim =
+                    tp + std::log((0.1 * eps_ * constants::sqrt_pi) / 3.0) - log_w;
+                const int n_spiky_bdy = static_cast<int>(std::floor(log_bdy_lim / ln2));
+                // Cap lowest stencil level so gamma_pj stays well within GaussianConvolution1D range.
+                const int n_spiky_min_safe =
+                    static_cast<int>(std::floor((log_alpha_sim - std::log(1e12)) / two_ln2));
+                const int n_spiky_eff =
+                    std::max(n_spiky_min_safe, std::min(n_spiky_raw, n_spiky_bdy));
 
                 WindowedQuadratureTerm term;
                 term.p = static_cast<int>(idx);
@@ -544,8 +745,8 @@ public:
                 term.coeff_sim = c_user * cell_width_L_;
                 term.weight_sim = w_scaled / op_scale_;
                 term.weight_scaled = w_scaled;
-                term.n_spiky = static_cast<int>(std::floor((2.0 * tp - log_gs) / two_ln2));
-                term.n_diff = static_cast<int>(std::floor((2.0 * tp - log_gd) / two_ln2));
+                term.n_spiky = n_spiky_eff;
+                term.n_diff = n_diff;
                 term.j0 = std::max(0, term.n_spiky + 1);
                 term.j1 = std::min(n_max_ - 1, term.n_diff);
                 terms_.push_back(term);
@@ -897,6 +1098,73 @@ public:
             for (const GCNode& node : rule.nodes) {
                 if (node.weight_scaled == 0.0) continue;
                 fast_transform(*src_ptr, node.MT, tmp, work1);
+                s_hat_accum.gaxpy(T(1), tmp, T(node.weight_scaled));
+            }
+        }
+    }
+
+    /// Upper bound on 3D exterior-boundary flux error `sum_q 3*|W_{n,q}| / sqrt(pi * gamma_tilde)`
+    /// omitted by the infinite-line moment operator `M(gamma)` on an exterior-boundary leaf at `level`.
+    double gc_boundary_flux_bound(int level) const {
+        const GCLevelRule& rule = gc_rule(level);
+        double sum = 0.0;
+        for (const GCNode& node : rule.nodes) {
+            if (node.weight_scaled == 0.0 || !(node.gamma_tilde > 0.0)) continue;
+            sum += (3.0 * std::abs(node.weight_scaled)) /
+                   std::sqrt(constants::pi * node.gamma_tilde);
+        }
+        return sum;
+    }
+
+    /// Boundary-aware Stage 2 leaf helper: identical to `accumulate_gc_leaf_3d` on all interior
+    /// leaves and on exterior-boundary leaves whose `s_normf * gc_boundary_flux_bound(level) <= 0.1 * loc_tol`
+    /// (zero overhead on smooth molecular/atomic SCF orbitals vanishing on `∂Ω`); on boundary-nonzero
+    /// exterior leaves, applies exact box-clipped / half-line 1D operators on exterior axes.
+    template <typename T>
+    void accumulate_gc_leaf_3d_boundary(int level,
+                                        bool clip_lo_x,
+                                        bool clip_hi_x,
+                                        bool clip_lo_y,
+                                        bool clip_hi_y,
+                                        bool clip_lo_z,
+                                        bool clip_hi_z,
+                                        double s_normf,
+                                        double loc_tol,
+                                        const Tensor<T>& s_leaf,
+                                        Tensor<T>& s_hat_accum,
+                                        Tensor<T>& tmp,
+                                        Tensor<T>& work1,
+                                        Tensor<T>& work2) const {
+        const bool is_bdy = clip_lo_x || clip_hi_x || clip_lo_y || clip_hi_y || clip_lo_z || clip_hi_z;
+        if (!is_bdy || !(s_normf * gc_boundary_flux_bound(level) > 0.1 * loc_tol)) {
+            accumulate_gc_leaf_3d(level, s_leaf, s_hat_accum, tmp, work1, work2);
+            return;
+        }
+
+        const GCLevelRule& rule = gc_rule(level);
+        if (rule.nodes.empty()) return;
+
+        const long kk = static_cast<long>(k_);
+        const long total_elems = kk * kk * kk;
+        const bool fast_axpy =
+            s_hat_accum.iscontiguous() && s_hat_accum.ptr() != tmp.ptr() && s_hat_accum.ptr() != work1.ptr();
+        T* MADNESS_RESTRICT p_acc = fast_axpy ? s_hat_accum.ptr() : nullptr;
+
+        for (const GCNode& node : rule.nodes) {
+            if (node.weight_scaled == 0.0) continue;
+            const Tensor<double> mt_x = (clip_lo_x || clip_hi_x)
+                                            ? moment_op_.make_boundary_MT(node.gamma_tilde, clip_lo_x, clip_hi_x)
+                                            : node.MT;
+            const Tensor<double> mt_y = (clip_lo_y || clip_hi_y)
+                                            ? moment_op_.make_boundary_MT(node.gamma_tilde, clip_lo_y, clip_hi_y)
+                                            : node.MT;
+            const Tensor<double> mt_z = (clip_lo_z || clip_hi_z)
+                                            ? moment_op_.make_boundary_MT(node.gamma_tilde, clip_lo_z, clip_hi_z)
+                                            : node.MT;
+            moment_op_.apply_separable_MT_3d(mt_x, mt_y, mt_z, s_leaf, tmp, work1, work2);
+            if (fast_axpy) {
+                aligned_axpy(total_elems, p_acc, tmp.ptr(), node.weight_scaled);
+            } else {
                 s_hat_accum.gaxpy(T(1), tmp, T(node.weight_scaled));
             }
         }
