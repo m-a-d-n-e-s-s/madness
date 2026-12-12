@@ -786,9 +786,12 @@ MatrixOperator make_Hv(World& world, const double nuclear_charge) {
     const double dt = wall_time() - t0;
     const std::size_t kk = static_cast<std::size_t>(V.k());
     const std::size_t k3 = kk * kk * kk;
+    const std::size_t vsize = V.size();
+    const std::size_t tree_nodes = V.tree_size();
+    const std::size_t depth = V.max_depth();
     if (world.rank() == 0) {
         std::printf("[HV POTENTIAL] projected in %.3fs | leaves=%zu, tree_nodes=%zu, max_depth=%zu | RSS=%.1f MB\n",
-                    dt, (k3 > 0) ? (V.size() / k3) : 0, V.tree_size(), V.max_depth(), peak_rss_mb());
+                    dt, (k3 > 0) ? (vsize / k3) : 0, tree_nodes, depth, peak_rss_mb());
     }
     auto V1=LocalPotentialOperator<double_complex,3>(world,"V",V);
     return make_Hdiag(world,V1);
