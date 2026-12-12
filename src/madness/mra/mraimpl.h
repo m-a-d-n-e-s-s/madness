@@ -1622,6 +1622,19 @@ namespace madness {
 
     template <typename T, std::size_t NDIM>
     void FunctionImpl<T,NDIM>::remove_internal_coefficients(const bool fence) {
+        // A root-only leaf promoted to (2k)^NDIM by compress_spawn(key0) in
+        // nonstandard_with_leaves must be restored to its k^NDIM scaling block
+        // when returning to reconstructed form.
+        if (world.rank() == coeffs.owner(cdata.key0)) {
+            typename dcT::iterator it = coeffs.find(cdata.key0).get();
+            if (it != coeffs.end()) {
+                nodeT& root = it->second;
+                if (!root.has_children() && root.has_coeff() &&
+                    root.coeff().has_data() && root.coeff().dim(0) == 2 * get_k()) {
+                    root.set_coeff(copy(root.coeff()(cdata.s0)));
+                }
+            }
+        }
         flo_unary_op_node_inplace(remove_internal_coeffs(),fence);
     }
 
@@ -2616,10 +2629,13 @@ namespace madness {
                     coordT simpt;
                     user_to_sim(specialpts[i], simpt);
                     Key<NDIM> specialkey = simpt2key(simpt, key.level());
+                    // Use `else if` to preserve the exact logical OR without duplicating
+                    // `specialpts[i]` at every level (`O(2^{special_level})` blowup), keeping
+                    // `newspecialpts.size() <= specialpts.size()` across all refinement levels.
                     if (specialkey.is_neighbor_of(key,bperiodic)) {
                         newspecialpts.push_back(specialpts[i]);
                     }
-                    if (key.is_neighbor_of(simpt, bperiodic)) {
+                    else if (key.is_neighbor_of(simpt, bperiodic)) {
                         newspecialpts.push_back(specialpts[i]);
                     }
                 }
