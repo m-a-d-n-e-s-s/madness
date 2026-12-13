@@ -4,6 +4,7 @@
 // and decides the action after each iteration. Pure functions of plain values;
 // no MADNESS runtime, MPI or files. Applications measure; this module judges.
 #include <madness/chem/IterationMetrics.h>
+#include <madness/misc/misc.h>
 
 #include <algorithm>
 #include <set>
@@ -70,7 +71,7 @@ inline ResolvedSettings resolve(const Request& request, const ModelMetrics& mode
     const auto fail = [&](const std::string& what) {
         throw std::invalid_argument(what + " (" + application + ")");
     };
-    if (!std::isfinite(protocol.thresh) || protocol.thresh <= 0.0 || protocol.k <= 0)
+    if (!madness::is_finite(protocol.thresh) || protocol.thresh <= 0.0 || protocol.k <= 0)
         fail("invalid protocol representation");
     if (request.floor_factor && !finite_nonnegative(*request.floor_factor))
         fail("convergence.floor_factor must be finite and not negative");
@@ -119,8 +120,8 @@ inline Scale measurement_scale(Metric metric, const MetricValue& measurement) {
     if (measurement.scale.status != Availability::unavailable) return measurement.scale;
     const auto& evidence = measurement.evidence;
     if (metric == Metric::energy_change || metric == Metric::kinetic_change) {
-        if (evidence.current && evidence.previous && std::isfinite(*evidence.current)
-            && std::isfinite(*evidence.previous))
+        if (evidence.current && evidence.previous && madness::is_finite(*evidence.current)
+            && madness::is_finite(*evidence.previous))
             return Scale::measured(std::max(std::abs(*evidence.current), std::abs(*evidence.previous)));
     } else if (metric == Metric::density_change) {
         if (evidence.current_norm && evidence.previous_norm
@@ -161,7 +162,7 @@ inline MetricCheck check_metric(const ResolvedCriterion& criterion, const Metric
         // one from another protocol level is never accepted.
         if (!comparison || comparison->subject.empty()
             || comparison->task_id != info.task_id
-            || !std::isfinite(comparison->protocol.thresh) || comparison->protocol.thresh <= 0.0
+            || !madness::is_finite(comparison->protocol.thresh) || comparison->protocol.thresh <= 0.0
             || comparison->protocol.k <= 0
             || comparison->protocol != info.protocol || comparison->iteration >= info.iteration) {
             check.reason = "comparison_unavailable"; return check;

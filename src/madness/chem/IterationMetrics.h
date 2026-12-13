@@ -2,6 +2,8 @@
 
 // Value records for the shared iteration contract. Applications retain all
 // numerical functions, comparison history, proposals and accelerator workspace.
+#include <madness/misc/misc.h>
+
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -30,7 +32,7 @@ inline Metric metric_from_name(const std::string& name) {
         if (name == metric_name(metric)) return metric;
     throw std::invalid_argument("unknown convergence metric: " + name);
 }
-inline bool finite_nonnegative(double value) { return std::isfinite(value) && value >= 0.0; }
+inline bool finite_nonnegative(double value) { return madness::is_finite(value) && value >= 0.0; }
 
 struct Protocol {
     double thresh = 0.0;

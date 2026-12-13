@@ -1,6 +1,7 @@
 // Unit tests for the convergence decision module. Plain values only: no World,
 // no MPI, no solver. Each block checks one rule of the module.
 #include <madness/chem/ConvergenceDecision.h>
+#include <madness/misc/misc.h>
 
 #include <cmath>
 #include <iostream>
@@ -120,7 +121,7 @@ int main() {
         check(near(find(resolve(r, m, fine, true), Metric::energy_change)->requested, 1e-6),
               "a written target supplies a default criterion that has no default");
     }
-    for (double bad : {-1.0, std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN()}) {
+    for (double bad : {-1.0, std::numeric_limits<double>::infinity(), madness::runtime_quiet_nan()}) {
         Request r; r.targets[Metric::bsh_residual] = bad;
         rejects([&] { resolve(r, ground(), fine, true); }, {"bsh_residual"}, "invalid target rejected");
         Request f; f.floor_factor = bad;
@@ -280,7 +281,7 @@ int main() {
         ResolvedCriterion plain{Metric::bsh_residual, 1.0, 0.0, 1.0, LimitRule::plain};
         for (const auto& value : {MetricValue::unavailable("nope"), MetricValue::invalid("bad"),
                                   MetricValue::not_applicable("na"), MetricValue::measured(-1.0),
-                                  MetricValue::measured(std::numeric_limits<double>::quiet_NaN())})
+                                  MetricValue::measured(madness::runtime_quiet_nan())})
             check(one(plain, value).result != CheckResult::met, "unavailable or invalid measurement is never met");
         ResolvedCriterion density{Metric::density_change, 1.0, 0.0, 1.0, LimitRule::plain};
         check(one(density, MetricValue::measured(0.0)).reason == "comparison_unavailable",
