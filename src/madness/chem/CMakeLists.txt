@@ -203,8 +203,9 @@ if(BUILD_TESTING)
   test_results_summary.cc test_nuclear_charge_density.cc
   test_exchange_owner_assign.cc test_exchange_batch_cache.cc test_restart.cc
   test_population.cc test_nuclear_density_functor.cc test_molopt.cc)
-  set(CHEM_TEST_SOURCES_LONG test_localizer.cc test_ccpairfunction.cc test_low_rank_function.cc
-  test_operator_diagnostics.cc)
+  set(CHEM_TEST_SOURCES_LONG test_localizer.cc test_ccpairfunction.cc test_low_rank_function.cc)
+  # 6D with GENTENSOR, where it takes about 23 min on the CI host; it skips itself without
+  set(CHEM_TEST_SOURCES_VERYLONG test_operator_diagnostics.cc)
   if (TARGET Libxc::xc)
     list(APPEND CHEM_TEST_SOURCES_SHORT test_dft.cc )
     list(APPEND CHEM_TEST_SOURCES_LONG test_SCFOperators.cc)
@@ -220,6 +221,9 @@ if(BUILD_TESTING)
   # the rotating operand only moves between ranks, so the distributed path needs more than one
   add_mpi_tests(chem test_exchange_asymmetric "2" "MADchem;MADgtest" "unittests;short")
   add_unittests(chem "${CHEM_TEST_SOURCES_LONG}" "MADchem;MADgtest" "unittests;long")
+  add_unittests(chem "${CHEM_TEST_SOURCES_VERYLONG}" "MADchem;MADgtest" "unittests;verylong")
+  # ctest's default of 1500 s is what this test ran into
+  set_tests_properties(madness/test/chem/test_operator_diagnostics/run PROPERTIES TIMEOUT 7200)
 
   # Create other test executables not included in the unit tests ... consider these executables (unlike unit tests)
   if (NOT MADNESS_BUILD_LIBRARIES_ONLY)
