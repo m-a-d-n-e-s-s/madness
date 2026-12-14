@@ -109,51 +109,81 @@ namespace madness {
     }
 
     template <typename T, std::size_t NDIM>
+    std::vector<typename FunctionImpl<T,NDIM>::verify_checkT>
+    FunctionImpl<T,NDIM>::verify_keys_local(const std::vector<verify_checkT>& checks) const {
+        std::vector<verify_checkT> failed;
+        for (const auto& [child, what] : checks) {
+            if (what == verify_parent) {
+                const keyT parent = child.parent();
+                MADNESS_CHECK(coeffs.is_local(parent));
+                typename dcT::const_iterator it = coeffs.find(parent).get();
+                if (it == coeffs.end()) failed.emplace_back(child, verify_missing_parent);
+                else if (!it->second.has_children()) failed.emplace_back(child, verify_parent_without_children);
+            }
+            else if (what == verify_child) {
+                MADNESS_CHECK(coeffs.is_local(child));
+                if (!coeffs.probe(child)) failed.emplace_back(child, verify_missing_child);
+            }
+            else {
+                MADNESS_EXCEPTION("FunctionImpl: verify: unknown check", what);
+            }
+            // the caller needs to know that the batch failed and a few examples, not every failure
+            if (failed.size() >= verify_max_reported) break;
+        }
+        return failed;
+    }
+
+    template <typename T, std::size_t NDIM>
     bool FunctionImpl<T,NDIM>::verify_parents_and_children() const {
 
-        // Ensure that parents and children exist appropriately
+        // Each check names a child; the rank owning the key that has to be looked at does the
+        // looking, so no node travels and nothing blocks per key. The checks go out in batches,
+        // one task per batch, and the failed ones come back to be reported here.
+        //  - every node below the root asks the owner of its parent: are you there, with children?
+        //  - every node with children asks the owner of each child: are you there?
+        // A node without children asks nothing: a child below it is caught by the child's question.
+        std::vector<std::vector<verify_checkT> > batch(world.size());
+        std::vector<Future<std::vector<verify_checkT> > > remote_failed;
+        std::size_t nfailed = 0;
+
+        auto report = [&](const std::vector<verify_checkT>& failed) {
+            for (const auto& [child, problem] : failed) {
+                if (++nfailed > verify_max_reported) continue;
+                const keyT parent = child.parent();
+                if (problem == verify_missing_parent)
+                    print(world.rank(), "FunctionImpl: verify: MISSING PARENT", child, parent);
+                else if (problem == verify_parent_without_children)
+                    print(world.rank(), "FunctionImpl: verify: PARENT THINKS IT HAS NO CHILDREN", child, parent);
+                else
+                    print(world.rank(), "FunctionImpl: verify: MISSING CHILD", parent, child);
+            }
+        };
+        auto flush = [&](ProcessID owner) {
+            auto& checks = batch[owner];
+            if (checks.empty()) return;
+            if (owner == world.rank()) report(verify_keys_local(checks));
+            else remote_failed.push_back(woT::task(owner, &implT::verify_keys_local, checks));
+            checks.clear();
+        };
+        auto ask = [&](ProcessID owner, const keyT& child, int what) {
+            batch[owner].emplace_back(child, what);
+            if (batch[owner].size() >= verify_batch_size) flush(owner);
+        };
+
         for (const auto& [key, node] : coeffs) {
-
-            if (key.level() > 0) {
-                const keyT parent = key.parent();
-                typename dcT::const_iterator pit = coeffs.find(parent).get();
-                if (pit == coeffs.end()) {
-                    print(world.rank(), "FunctionImpl: verify: MISSING PARENT",key,parent);
-                    std::cout.flush();
-                    return false;
-                    MADNESS_EXCEPTION("FunctionImpl: verify: MISSING PARENT", 0);
-                }
-                const nodeT& pnode = pit->second;
-                if (!pnode.has_children()) {
-                    print(world.rank(), "FunctionImpl: verify: PARENT THINKS IT HAS NO CHILDREN",key,parent);
-                    return false;
-                    std::cout.flush();
-                    MADNESS_EXCEPTION("FunctionImpl: verify: PARENT THINKS IT HAS NO CHILDREN", 0);
-                }
-            }
-
-            for (KeyChildIterator<NDIM> kit(key); kit; ++kit) {
-                typename dcT::const_iterator cit = coeffs.find(kit.key()).get();
-                if (cit == coeffs.end()) {
-                    if (node.has_children()) {
-                        print(world.rank(), "FunctionImpl: verify: MISSING CHILD",key,kit.key());
-                        return false;
-                        std::cout.flush();
-                        MADNESS_EXCEPTION("FunctionImpl: verify: MISSING CHILD", 0);
-                    }
-                }
-                else {
-                    if (! node.has_children()) {
-                        print(world.rank(), "FunctionImpl: verify: UNEXPECTED CHILD",key,kit.key());
-                        return false;
-                        std::cout.flush();
-                        MADNESS_EXCEPTION("FunctionImpl: verify: UNEXPECTED CHILD", 0);
-                    }
-                }
-            }
+            if (key.level() > 0) ask(coeffs.owner(key.parent()), key, verify_parent);
+            if (node.has_children())
+                for (KeyChildIterator<NDIM> kit(key); kit; ++kit) ask(coeffs.owner(kit.key()), kit.key(), verify_child);
         }
+        for (ProcessID owner = 0; owner < world.size(); ++owner) flush(owner);
+
+        // every rank reaches the fence, whatever it found
         world.gop.fence();
-        return true;
+        for (auto& failed : remote_failed) report(failed.get());
+        if (nfailed > verify_max_reported)
+            print(world.rank(), "FunctionImpl: verify: more problems found, not shown");
+        if (nfailed > 0) std::cout.flush();
+        return nfailed == 0;
     }
 
 
