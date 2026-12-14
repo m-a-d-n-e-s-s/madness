@@ -69,16 +69,50 @@ inline double select_operator_gamma_spiky_override(int k) noexcept {
     return (k < 8) ? 172.8 : 0.0;
 }
 
-std::size_t get_multi_rank_batch_tile() noexcept {
-    static const std::size_t tile = []() -> std::size_t {
-        constexpr std::size_t kDefaultTile = 16;
-        const char* s = std::getenv("MADNESS_WINDOWED_MPI_BATCH_TILE");
-        if (s == nullptr || *s == '\0') return kDefaultTile;
+/// What the environment asks of the windowed path: `MADNESS_WINDOWED_NS` and
+/// `MADNESS_WINDOWED_MPI_BATCH_TILE`. Every rank must act on the same values: a rank on the windowed
+/// path and a rank on the legacy path send each other messages the other does not expect, and ranks
+/// with different tiles disagree on the order of the collective steps. An MPI launcher does not
+/// promise every rank the same environment, so `sync_env_settings` (called by `startup`) gives
+/// every rank the values of rank 0. A process that asks before that reads its own environment.
+struct EnvSettings {
+    int opt_in = 0;      ///< 1 if `MADNESS_WINDOWED_NS` asks for the windowed path
+    int batch_tile = 16; ///< functions per lockstep tile on several ranks, in [1, 256]
+};
+
+EnvSettings read_env_settings() noexcept {
+    EnvSettings e;
+    if (const char* val = std::getenv("MADNESS_WINDOWED_NS")) {
+        for (const char* yes : {"1", "true", "TRUE", "on", "ON", "yes", "YES"}) {
+            if (std::strcmp(val, yes) == 0) e.opt_in = 1;
+        }
+    }
+    if (const char* s = std::getenv("MADNESS_WINDOWED_MPI_BATCH_TILE")) {
         const int v = std::atoi(s);
-        if (v <= 0) return kDefaultTile;
-        return static_cast<std::size_t>(std::clamp(v, 1, 256));
-    }();
-    return tile;
+        if (v > 0) e.batch_tile = std::clamp(v, 1, 256);
+    }
+    return e;
+}
+
+std::atomic<int> g_env_opt_in{-1};     ///< -1 until read or synchronized
+std::atomic<int> g_env_batch_tile{-1}; ///< -1 until read or synchronized
+
+/// the settings in force; reads this process's environment if nothing has set them yet
+EnvSettings env_settings() noexcept {
+    EnvSettings e{g_env_opt_in.load(), g_env_batch_tile.load()};
+    if (e.opt_in < 0 || e.batch_tile < 0) {
+        const EnvSettings local = read_env_settings();
+        int unset = -1;
+        g_env_opt_in.compare_exchange_strong(unset, local.opt_in);
+        unset = -1;
+        g_env_batch_tile.compare_exchange_strong(unset, local.batch_tile);
+        e = EnvSettings{g_env_opt_in.load(), g_env_batch_tile.load()};
+    }
+    return e;
+}
+
+std::size_t get_multi_rank_batch_tile() noexcept {
+    return static_cast<std::size_t>(env_settings().batch_tile);
 }
 
 struct PlanCacheEntry {
@@ -1245,20 +1279,15 @@ template class WindowedSeparatedConvolution<double, 3>;
 namespace windowed_ns_bridge {
 
 bool env_opt_in_enabled() noexcept {
-    static const bool enabled = []() noexcept -> bool {
-        const char* val = std::getenv("MADNESS_WINDOWED_NS");
-        if (val == nullptr || val[0] == '\0') {
-            return false;
-        }
-        return (std::strcmp(val, "1") == 0 ||
-                std::strcmp(val, "true") == 0 ||
-                std::strcmp(val, "TRUE") == 0 ||
-                std::strcmp(val, "on") == 0 ||
-                std::strcmp(val, "ON") == 0 ||
-                std::strcmp(val, "yes") == 0 ||
-                std::strcmp(val, "YES") == 0);
-    }();
-    return enabled;
+    return env_settings().opt_in == 1;
+}
+
+void sync_env_settings(World& world) {
+    const EnvSettings local = read_env_settings();
+    int v[2] = {local.opt_in, local.batch_tile};
+    world.gop.broadcast(v, 2, 0);
+    g_env_opt_in.store(v[0]);
+    g_env_batch_tile.store(v[1]);
 }
 
 bool try_get_cubic_cell_width_3d(double& cw_L) noexcept {

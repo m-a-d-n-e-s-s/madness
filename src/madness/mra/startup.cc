@@ -87,6 +87,9 @@ namespace madness {
 
         // Need to add an RC file ...
 
+        // the ranks must agree on the windowed path; rank 0's environment decides
+        windowed_ns_bridge::sync_env_settings(world);
+
         world.gop.fence();
 
 	init_tensor_lapack();

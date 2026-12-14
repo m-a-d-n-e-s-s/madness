@@ -68,7 +68,12 @@ namespace madness {
 #endif
 
     namespace windowed_ns_bridge {
+        /// \return true if `MADNESS_WINDOWED_NS` asks for the windowed path; the same on every rank
+        /// once `sync_env_settings` has run
         bool env_opt_in_enabled() noexcept;
+        /// Gives every rank of \p world the windowed settings that rank 0 reads from its environment.
+        /// Collective; `startup` calls it.
+        void sync_env_settings(World& world);
         bool try_get_cubic_cell_width_3d(double& cw_L) noexcept;
         std::shared_ptr<const WindowedSeparatedConvolution<double, 3>>
         get_or_make(World& world,

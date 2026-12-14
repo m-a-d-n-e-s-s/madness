@@ -43,7 +43,8 @@ if(BUILD_TESTING)
       test_macrotaskpartitioner.cc test_QCCalculationParametersBase.cc test_memory_measurement.cc
       test_keybox.cc test_eval.cc test_mul_sparse.cc test_halo.cc interp3.cc test_displacements.cc
       test_truncate_tol.cc test_periodic_truncation.cc test_images_operator.cc
-      test_anisotropic_reach.cc test_lbdeux.cc test_apply_screen.cc test_windowed_convolution.cc)
+      test_anisotropic_reach.cc test_lbdeux.cc test_apply_screen.cc test_windowed_convolution.cc
+      test_windowed_env.cc)
   add_unittests(mra "${MRA_TEST_SOURCES}" "MADmra;MADgtest" "unittests;short")
   set_tests_properties(madness/test/mra/test_windowed_convolution/run
       PROPERTIES ENVIRONMENT "MAD_SMALL_TESTS=1")
@@ -69,6 +70,7 @@ if(BUILD_TESTING)
   add_mpi_tests(mra test_lbdeux "2" "MADmra;MADgtest" "unittests;short")
   # the screen answers only for boxes local to the rank; a remote box must screen nothing
   add_mpi_tests(mra test_apply_screen "2" "MADmra;MADgtest" "unittests;short")
+  add_mpi_tests(mra test_windowed_env "2" "MADmra;MADgtest" "unittests;short")
   add_mpi_tests(mra test_windowed_convolution "2" "MADmra;MADgtest" "unittests;short")
   set_tests_properties(madness/test/mra/test_windowed_convolution_mpi2/run
       PROPERTIES ENVIRONMENT "MAD_SMALL_TESTS=1")
