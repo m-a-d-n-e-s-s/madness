@@ -138,22 +138,25 @@ double fermi_nuclear_c_bohr(unsigned int atomic_number) {
 
 GaussianNuclearDensityPotentialFunctor::GaussianNuclearDensityPotentialFunctor(
     const madness::Molecule& molecule, int special_level)
-    : molecule(molecule), special_level_(special_level) {
-  if (special_level_ < 0) {
-    double xi_max = 0.0;
-    for (const auto& atom : molecule.get_atoms()) {
-      if (atom.pseudo_atom) continue;
-      xi_max = std::max(xi_max, gaussian_nuclear_xi_bohr_inv(atom.atomic_number));
-    }
-    const double w_max = max_cell_width_3d();
-    if (xi_max > 0.0 && w_max > 0.0) {
-      const double target_h = 2.0 / xi_max;
-      const int auto_lvl = static_cast<int>(std::ceil(std::log2(w_max / target_h)));
-      special_level_ = std::clamp(auto_lvl, 15, static_cast<int>(MAXLEVEL) - 2);
-    } else {
-      special_level_ = 15;
-    }
+    : molecule(molecule), special_level_(special_level) {}
+
+madness::Level GaussianNuclearDensityPotentialFunctor::special_level() const {
+  if (special_level_ >= 0) {
+    return static_cast<madness::Level>(special_level_);
   }
+  double xi_max = 0.0;
+  for (const auto& atom : molecule.get_atoms()) {
+    if (atom.pseudo_atom) continue;
+    xi_max = std::max(xi_max, gaussian_nuclear_xi_bohr_inv(atom.atomic_number));
+  }
+  const double w_max = max_cell_width_3d();
+  if (xi_max > 0.0 && w_max > 0.0) {
+    const double target_h = 2.0 / xi_max;
+    const int auto_lvl = static_cast<int>(std::ceil(std::log2(w_max / target_h)));
+    return static_cast<madness::Level>(
+        std::clamp(auto_lvl, 15, static_cast<int>(MAXLEVEL) - 2));
+  }
+  return 15;
 }
 
 double GaussianNuclearDensityPotentialFunctor::operator()(const madness::coord_3d& R) const {
@@ -183,20 +186,23 @@ double GaussianNuclearDensityPotentialFunctor::operator()(const madness::coord_3
 }
 
 FermiNuclearDensityFunctor::FermiNuclearDensityFunctor(const Atom& atom, int special_level)
-    : atom(atom), special_level_(special_level) {
-  if (special_level_ < 0) {
-    const double bohr_rad_fm = constants::Bohr_radius * 1e15;
-    const double T = 2.3 / bohr_rad_fm;
-    const double C = fermi_nuclear_c_bohr(atom.atomic_number);
-    const double w_max = max_cell_width_3d();
-    const double target_h = std::max(2.0 * C, T);
-    if (target_h > 0.0 && w_max > 0.0) {
-      const int auto_lvl = static_cast<int>(std::ceil(std::log2(w_max / target_h)));
-      special_level_ = std::clamp(auto_lvl, 18, static_cast<int>(MAXLEVEL) - 2);
-    } else {
-      special_level_ = 18;
-    }
+    : atom(atom), special_level_(special_level) {}
+
+madness::Level FermiNuclearDensityFunctor::special_level() const {
+  if (special_level_ >= 0) {
+    return static_cast<madness::Level>(special_level_);
   }
+  const double bohr_rad_fm = constants::Bohr_radius * 1e15;
+  const double T = 2.3 / bohr_rad_fm;
+  const double C = fermi_nuclear_c_bohr(atom.atomic_number);
+  const double w_max = max_cell_width_3d();
+  const double target_h = std::max(2.0 * C, T);
+  if (target_h > 0.0 && w_max > 0.0) {
+    const int auto_lvl = static_cast<int>(std::ceil(std::log2(w_max / target_h)));
+    return static_cast<madness::Level>(
+        std::clamp(auto_lvl, 18, static_cast<int>(MAXLEVEL) - 2));
+  }
+  return 18;
 }
 
 double FermiNuclearDensityFunctor::operator()(const madness::coord_3d& R) const {

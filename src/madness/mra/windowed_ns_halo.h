@@ -110,29 +110,6 @@ struct WindowedTaskDepthScope {
     WindowedTaskDepthScope& operator=(const WindowedTaskDepthScope&) = delete;
 };
 
-/// Serializes `FunctionFactory` / `WorldObject` registration (`World::make_unique_obj_id()`, which
-/// increments a non-atomic `obj_id++` counter) when callers invoke Windowed NS operators
-/// concurrently from multiple worker or TTG tasks on `world.size() == 1`. No-op on `world.size() > 1`
-/// where `WorldObject` construction is a main-thread collective.
-class SingleRankWorldObjLock {
-public:
-    explicit SingleRankWorldObjLock(const World& world) : locked_(world.size() == 1) {
-        if (locked_) mtx().lock();
-    }
-    ~SingleRankWorldObjLock() {
-        if (locked_) mtx().unlock();
-    }
-    SingleRankWorldObjLock(const SingleRankWorldObjLock&) = delete;
-    SingleRankWorldObjLock& operator=(const SingleRankWorldObjLock&) = delete;
-
-private:
-    static std::mutex& mtx() {
-        static std::mutex m;
-        return m;
-    }
-    bool locked_ = false;
-};
-
 /// Returns `true` when the calling thread may spawn tasks and synchronously wait on their `Future`:
 ///   - Under PaRSEC, tasks must NEVER block on `Future::get` (`dowork=true` is forbidden inside any
 ///     PaRSEC/MADNESS task and asserts master `ES[0]`, while `dowork=false` deadlocks on `es->next_task`

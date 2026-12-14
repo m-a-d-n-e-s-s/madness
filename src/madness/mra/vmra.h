@@ -2091,19 +2091,16 @@ namespace madness {
 
         if constexpr (std::is_same_v<opT, SeparatedConvolution<double, 3>> && NDIM == 3 &&
                       (std::is_same_v<R, double> || std::is_same_v<R, double_complex>)) {
-            bool all_win = !f.empty();
-            for (std::size_t i = 0; i < f.size() && all_win; ++i) {
-                all_win = static_cast<bool>(op[i]) &&
-                          f[i].is_initialized() &&
-                          !f[i].is_on_demand() &&
-                          op[i]->windowed_ns_enabled() &&
-                          (f[i].k() == op[i]->get_k());
-            }
-            if (all_win) {
+            if (!f.empty()) {
                 std::vector<std::shared_ptr<const WindowedSeparatedConvolution<double, 3>>> wop_holders(f.size());
                 std::vector<const WindowedSeparatedConvolution<double, 3>*> wop_ptrs(f.size(), nullptr);
                 bool ok = true;
                 for (std::size_t i = 0; i < f.size(); ++i) {
+                    if (!op[i] || !f[i].is_initialized() || f[i].is_on_demand() ||
+                        (f[i].k() != op[i]->get_k())) {
+                        ok = false;
+                        break;
+                    }
                     wop_holders[i] = op[i]->get_windowed_ns_op();
                     if (!wop_holders[i]) {
                         ok = false;
@@ -2166,16 +2163,22 @@ namespace madness {
 
         if constexpr (std::is_same_v<T, double> && NDIM == 3 && KDIM == 3 &&
                       (std::is_same_v<R, double> || std::is_same_v<R, double_complex>)) {
-            bool all_win = !f.empty() && op.windowed_ns_enabled();
-            for (std::size_t i = 0; i < f.size() && all_win; ++i) {
-                all_win = f[i].is_initialized() &&
-                          !f[i].is_on_demand() &&
-                          (f[i].k() == op.get_k());
-            }
-            if (all_win) {
+            const bool has_screen = std::any_of(
+                screens.begin(), screens.end(), [](const auto& s) { return static_cast<bool>(s); });
+            if (!has_screen && !f.empty()) {
                 if (auto wop = op.get_windowed_ns_op()) {
-                    return windowed_ns_bridge::apply_batch_single_op(
-                        world, *wop, f, true, op.destructive());
+                    bool all_ok = true;
+                    for (std::size_t i = 0; i < f.size(); ++i) {
+                        if (!f[i].is_initialized() || f[i].is_on_demand() ||
+                            (f[i].k() != op.get_k())) {
+                            all_ok = false;
+                            break;
+                        }
+                    }
+                    if (all_ok) {
+                        return windowed_ns_bridge::apply_batch_single_op(
+                            world, *wop, f, true, op.destructive());
+                    }
                 }
             }
         }

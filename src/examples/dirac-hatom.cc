@@ -19,7 +19,11 @@ namespace {
 double peak_rss_mb() {
     struct rusage ru{};
     if (getrusage(RUSAGE_SELF, &ru) == 0) {
+#ifdef __APPLE__
+        return static_cast<double>(ru.ru_maxrss) / (1024.0 * 1024.0);
+#else
         return static_cast<double>(ru.ru_maxrss) / 1024.0;
+#endif
     }
     return 0.0;
 }

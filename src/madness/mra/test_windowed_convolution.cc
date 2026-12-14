@@ -2467,6 +2467,92 @@ void run_gate4(World& world, const SuiteOptions& opts, GateReporter& rep, Parity
             rep.check_true("Gate 4g [9] >128 concurrent slots distinct, indexed, and recycled",
                            all_distinct && values_ok && recycled < n_slots);
         }
+
+        // [D1] Screened vector apply(world, op, f, screens) falls back to legacy screened path
+        {
+            FunctionDefaults<3>::set_cubic_cell(-6.0, 6.0);
+            FunctionDefaults<3>::set_thresh(1e-6);
+            Function<double, 3> f_scr = FunctionFactory<double, 3>(world)
+                                            .f([](const coord_3d& r) {
+                                                const double dx = r[0] + 1.5;
+                                                const double dy = r[1];
+                                                const double dz = r[2];
+                                                return std::exp(-2.0 * (dx * dx + dy * dy + dz * dz));
+                                            })
+                                            .k(k)
+                                            .thresh(1e-6);
+            auto op_win = madness::CoulombOperator(world, 1e-4, 1e-6);
+            op_win.enable_windowed_ns(true);
+            auto op_leg = madness::CoulombOperator(world, 1e-4, 1e-6);
+            op_leg.enable_windowed_ns(false);
+
+            // Non-trivial screen that zeroes all destination boxes while counting invocations
+            std::atomic<long> screen_calls{0};
+            madness::apply_screen_t<3> zero_screen = [&screen_calls](const Key<3>&) -> double {
+                screen_calls.fetch_add(1, std::memory_order_relaxed);
+                return 0.0;
+            };
+            std::vector<Function<double, 3>> f_vec{f_scr};
+            std::vector<madness::apply_screen_t<3>> screens{zero_screen};
+            auto v_win_scr = madness::apply(world, op_win, f_vec, screens);
+            long total_calls = screen_calls.load(std::memory_order_relaxed);
+            world.gop.sum(total_calls);
+            auto v_leg_scr = madness::apply(world, op_leg, f_vec, screens);
+            auto v_unscr = madness::apply(world, op_win, f_vec);
+            const double scr_diff =
+                (v_win_scr[0] - v_leg_scr[0]).norm2() / std::max(1.0, v_unscr[0].norm2());
+            const double unscr_diff =
+                (v_win_scr[0] - v_unscr[0]).norm2() / std::max(1e-16, v_unscr[0].norm2());
+            rep.check_le("Gate 4g [D1] screened apply with enable_windowed_ns matches legacy screen",
+                         scr_diff, 1e-12);
+            rep.check_true("Gate 4g [D1] active screen was invoked and not silently ignored",
+                           total_calls > 0 && unscr_diff > 1e-1);
+        }
+
+        // [D3] Root-only nonstandard_with_leaves input ((2k)^3 at key0) in pure-spiky path
+        {
+            FunctionDefaults<3>::set_cubic_cell(0.0, 1.0);
+            FunctionDefaults<3>::set_thresh(eps);
+            for (double gamma : {1e4, 1e20}) {
+                const double c_norm = std::pow(gamma / madness::constants::pi, 1.5);
+                Tensor<double> coeff(1L);
+                Tensor<double> expnt(1L);
+                coeff(0L) = c_norm;
+                expnt(0L) = gamma;
+
+                WindowedSeparatedConvolution<double, 3> op_sp(world, coeff, expnt, eps, k);
+                Function<double, 3> f_ns_root = FunctionFactory<double, 3>(world)
+                                                    .f([](const coord_3d&) { return 1.0; })
+                                                    .k(k)
+                                                    .thresh(eps)
+                                                    .initial_level(0);
+                f_ns_root.make_nonstandard(true, true);
+                Function<double, 3> g_sp = op_sp(f_ns_root);
+                const double sqrt_g = std::sqrt(gamma);
+                const double i1d_exact =
+                    std::erf(sqrt_g) -
+                    (-std::expm1(-gamma)) / (sqrt_g * madness::constants::sqrt_pi);
+                const double i3d_exact = i1d_exact * i1d_exact * i1d_exact;
+                const double d3_tol = (gamma > 1e10) ? eps : 1e-10;
+                rep.check_le("Gate 4g [D3] root-only nonstandard_with_leaves spiky Gaussian err",
+                             std::abs(g_sp.trace() - i3d_exact), d3_tol);
+            }
+        }
+
+        // [D4] SeparatedConvolution bridge strictly restricts to OT_G12 and OT_BSH
+        {
+            FunctionDefaults<3>::set_cubic_cell(-6.0, 6.0);
+            FunctionDefaults<3>::set_thresh(1e-6);
+            Tensor<double> coeff(1L);
+            Tensor<double> expnt(1L);
+            coeff(0L) = std::pow(4.0 / madness::constants::pi, 1.5);
+            expnt(0L) = 4.0;
+            madness::SeparatedConvolution<double, 3> op_custom(world, coeff, expnt, 1e-4, 1e-6);
+            op_custom.enable_windowed_ns(true);
+            rep.check_true("Gate 4g [D4] custom-Gaussian SeparatedConvolution does not enable bridge",
+                           !op_custom.windowed_ns_enabled() &&
+                               op_custom.get_windowed_ns_op() == nullptr);
+        }
     }
 
     rep.end_gate("Gate 4");

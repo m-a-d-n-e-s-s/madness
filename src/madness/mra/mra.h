@@ -2460,7 +2460,7 @@ namespace madness {
 
         if constexpr (std::is_same_v<opT, SeparatedConvolution<double, 3>> && NDIM == 3 &&
                       (std::is_same_v<R, double> || std::is_same_v<R, double_complex>)) {
-            if (f.is_initialized() && op.windowed_ns_enabled() && f.k() == op.get_k()) {
+            if (f.is_initialized() && f.k() == op.get_k()) {
                 if (auto wop = op.get_windowed_ns_op()) {
                     result = windowed_ns_bridge::apply_on_world(ff.world(), *wop, f, fence);
                     if (op.destructive()) {

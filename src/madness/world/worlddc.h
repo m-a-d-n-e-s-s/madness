@@ -44,6 +44,7 @@
 #include <cstring>
 #include <functional>
 #include <limits>
+#include <mutex>
 #include <set>
 #include <map>
 #include <vector>
@@ -131,9 +132,14 @@ namespace madness
 
 
     private:
+        mutable std::mutex ptrs_mutex;
         std::set<ptrT> ptrs;
 
     public:
+        WorldDCPmapInterface() = default;
+        WorldDCPmapInterface(const WorldDCPmapInterface &) {}
+        WorldDCPmapInterface &operator=(const WorldDCPmapInterface &) { return *this; }
+
         /// Maps key to processor
 
         /// @param[in] key Key for container
@@ -163,6 +169,7 @@ namespace madness
         /// @param[in] ptr Pointer to class derived from WorldDCRedistributedInterface
         void register_callback(ptrT ptr)
         {
+            std::lock_guard<std::mutex> lock(ptrs_mutex);
             ptrs.insert(ptr);
         }
 
@@ -171,6 +178,7 @@ namespace madness
         /// @param[in] ptr Pointer to class derived from WorldDCRedistributedInterface
         void deregister_callback(ptrT ptr)
         {
+            std::lock_guard<std::mutex> lock(ptrs_mutex);
             ptrs.erase(ptr);
         }
 
@@ -184,29 +192,32 @@ namespace madness
         {
             print_data_sizes(world, "before redistributing");
             world.gop.fence();
-            for (typename std::set<ptrT>::iterator iter = ptrs.begin();
-                 iter != ptrs.end();
-                 ++iter)
+            std::vector<ptrT> snapshot;
             {
-                (*iter)->redistribute_phase1(newpmap);
+                std::lock_guard<std::mutex> lock(ptrs_mutex);
+                snapshot.assign(ptrs.begin(), ptrs.end());
+            }
+            for (ptrT ptr : snapshot)
+            {
+                ptr->redistribute_phase1(newpmap);
             }
             world.gop.fence();
-            for (typename std::set<ptrT>::iterator iter = ptrs.begin();
-                 iter != ptrs.end();
-                 ++iter)
+            for (ptrT ptr : snapshot)
             {
-                (*iter)->redistribute_phase2();
-                newpmap->register_callback(*iter);
+                ptr->redistribute_phase2();
+                newpmap->register_callback(ptr);
             }
             world.gop.fence();
-            for (typename std::set<ptrT>::iterator iter = ptrs.begin();
-                 iter != ptrs.end();
-                 ++iter)
+            for (ptrT ptr : snapshot)
             {
-                (*iter)->redistribute_phase3();
+                ptr->redistribute_phase3();
             }
             world.gop.fence();
-            ptrs.clear();
+            if (newpmap.get() != this)
+            {
+                std::lock_guard<std::mutex> lock(ptrs_mutex);
+                ptrs.clear();
+            }
             newpmap->print_data_sizes(world, "after redistributing");
         }
 
@@ -225,10 +236,15 @@ namespace madness
         /// Counts local number of entries in all containers associated with this process map
         std::size_t local_size() const
         {
-            std::size_t sum = 0;
-            for (typename std::set<ptrT>::iterator iter = ptrs.begin(); iter != ptrs.end(); ++iter)
+            std::vector<ptrT> snapshot;
             {
-                sum += (*iter)->size();
+                std::lock_guard<std::mutex> lock(ptrs_mutex);
+                snapshot.assign(ptrs.begin(), ptrs.end());
+            }
+            std::size_t sum = 0;
+            for (ptrT ptr : snapshot)
+            {
+                sum += ptr->size();
             }
             return sum;
         }

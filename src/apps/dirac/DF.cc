@@ -278,7 +278,8 @@ void DF::make_fermi_potential(World& world, real_convolution_3d& op, real_functi
      const double safety = 0.1;
      double vtol = madness::FunctionDefaults<3>::get_thresh() * safety;
      for(auto&& atom : molecule.get_atoms()){
-          madness::FermiNuclearDensityFunctor rho(atom);
+          // Opt in to lazy cell-width-aware nuclear refinement (`special_level = -1`).
+          madness::FermiNuclearDensityFunctor rho(atom, -1);
           temp = real_factory_3d(world).functor(rho).thresh(vtol);
           tempnorm = temp.trace();
           temp.scale(-1. * atom.atomic_number / tempnorm);
@@ -1240,7 +1241,8 @@ void DF::make_gaussian_potential(World& world, real_function_3d& potential){
      if(world.rank()==0) print("\n***Making a Gaussian Potential***");
      const double default_thresh = FunctionDefaults<3>::get_thresh();
      const double vtol = std::min(1.0e-6, 0.1 * default_thresh);
-     GaussianNuclearDensityPotentialFunctor Vfunctor(Init_params.molecule);
+     // Opt in to lazy cell-width-aware nuclear refinement (`special_level = -1`).
+     GaussianNuclearDensityPotentialFunctor Vfunctor(Init_params.molecule, -1);
      potential = real_factory_3d(world).functor(Vfunctor).thresh(vtol).truncate_mode(0).truncate_on_project();
      potential.set_thresh(default_thresh);
 }
@@ -1252,7 +1254,8 @@ void DF::make_gaussian_potential(World& world, real_function_3d& potential, doub
 
      const double default_thresh = FunctionDefaults<3>::get_thresh();
      const double vtol = std::min(1.0e-6, 0.1 * default_thresh);
-     GaussianNuclearDensityPotentialFunctor Vfunctor(molecule);
+     // Opt in to lazy cell-width-aware nuclear refinement (`special_level = -1`).
+     GaussianNuclearDensityPotentialFunctor Vfunctor(molecule, -1);
      potential = real_factory_3d(world).functor(Vfunctor).thresh(vtol).truncate_mode(0).truncate_on_project();
      potential.set_thresh(default_thresh);
 
@@ -2011,8 +2014,13 @@ void DF::solve(World& world){
      }
      if(world.rank() == 0) {
           struct rusage ru{};
+#ifdef __APPLE__
+          constexpr double rss_div = 1024.0 * 1024.0;
+#else
+          constexpr double rss_div = 1024.0;
+#endif
           const double rss_mb = (getrusage(RUSAGE_SELF, &ru) == 0)
-                                    ? (static_cast<double>(ru.ru_maxrss) / 1024.0)
+                                    ? (static_cast<double>(ru.ru_maxrss) / rss_div)
                                     : 0.0;
           const std::size_t kk = static_cast<std::size_t>(FunctionDefaults<3>::get_k());
           const std::size_t k3 = kk * kk * kk;

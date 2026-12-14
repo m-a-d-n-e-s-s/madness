@@ -55,13 +55,10 @@ namespace madness {
 namespace {
 
 double check_and_get_cubic_cell_width_3d() {
-    const Tensor<double>& cw = FunctionDefaults<3>::get_cell_width();
-    const double L0 = cw(0L);
-    MADNESS_CHECK_THROW(L0 > 0.0,
-                        "WindowedSeparatedConvolution: simulation cell width must be positive");
-    const double tol = 1e-13 * L0;
-    MADNESS_CHECK_THROW(std::abs(cw(1L) - L0) <= tol && std::abs(cw(2L) - L0) <= tol,
-                        "WindowedSeparatedConvolution: isotropic 3D kernels require a cubic simulation cell");
+    double L0 = 0.0;
+    MADNESS_CHECK_THROW(
+        windowed_ns_bridge::try_get_cubic_cell_width_3d(L0),
+        "WindowedSeparatedConvolution: isotropic 3D kernels require a positive cubic simulation cell");
     return L0;
 }
 
@@ -215,16 +212,12 @@ Function<R, 3> apply_pure_spiky_same_world(World& target_world,
     const long kk = static_cast<long>(k);
     const double eff_thresh = (thresh > 0.0) ? thresh : ff.thresh();
 
-    Function<R, 3> result;
-    {
-        windowed_parallel_detail::SingleRankWorldObjLock obj_lock(target_world);
-        result = FunctionFactory<R, 3>(target_world)
-                     .k(k)
-                     .thresh(eff_thresh)
-                     .truncate_mode(ff.get_impl()->get_truncate_mode())
-                     .pmap(ff.get_pmap())
-                     .empty();
-    }
+    Function<R, 3> result = FunctionFactory<R, 3>(target_world)
+                                .k(k)
+                                .thresh(eff_thresh)
+                                .truncate_mode(ff.get_impl()->get_truncate_mode())
+                                .pmap(ff.get_pmap())
+                                .empty();
     auto* res_impl = result.get_impl().get();
     auto& res_coeffs = res_impl->get_coeffs();
     res_coeffs.process_pending();
@@ -246,8 +239,17 @@ Function<R, 3> apply_pure_spiky_same_world(World& target_world,
         if (node.has_children()) {
             internal_keys.push_back(key);
         } else if (node.has_coeff()) {
-            leaf_jobs.push_back(
-                LeafJob{key, static_cast<int>(key.level()), node.coeff().full_tensor_copy()});
+            const auto& gen_c = node.coeff();
+            const bool is_contig_full =
+                (gen_c.tensor_type() == TT_FULL && gen_c.get_tensor().iscontiguous());
+            const Tensor<R> full_c =
+                is_contig_full ? gen_c.get_tensor() : gen_c.full_tensor_copy();
+            Tensor<R> s_cube =
+                (full_c.dim(0) == kk && full_c.dim(1) == kk && full_c.dim(2) == kk &&
+                 full_c.iscontiguous())
+                    ? full_c
+                    : windowed_halo_detail::extract_scaling_cube(full_c, k);
+            leaf_jobs.push_back(LeafJob{key, static_cast<int>(key.level()), std::move(s_cube)});
         } else {
             Tensor<R> zero_s(kk, kk, kk);
             leaf_jobs.push_back(LeafJob{key, static_cast<int>(key.level()), std::move(zero_s)});
@@ -695,15 +697,12 @@ std::vector<Function<R, 3>> apply_windowed_batch_impl(
                             }
                         }
 
-                        {
-                            windowed_parallel_detail::SingleRankWorldObjLock obj_lock(target_world);
-                            slim_funcs[ai] = FunctionFactory<R, 3>(target_world)
-                                                 .k(cp.k)
-                                                 .thresh(ui.func->thresh())
-                                                 .truncate_mode(ui.impl->get_truncate_mode())
-                                                 .pmap(pmap)
-                                                 .empty();
-                        }
+                        slim_funcs[ai] = FunctionFactory<R, 3>(target_world)
+                                             .k(cp.k)
+                                             .thresh(ui.func->thresh())
+                                             .truncate_mode(ui.impl->get_truncate_mode())
+                                             .pmap(pmap)
+                                             .empty();
                         slim_funcs[ai].get_impl()->get_coeffs().process_pending();
                     }
 
@@ -880,15 +879,12 @@ std::vector<Function<R, 3>> apply_windowed_batch_impl(
         eff_refine_fac[i] =
             (opts_i.dynamic_refine_factor > 0.0) ? opts_i.dynamic_refine_factor : 1.0;
 
-        {
-            windowed_parallel_detail::SingleRankWorldObjLock obj_lock(target_world);
-            result[i] = FunctionFactory<R, 3>(target_world)
-                            .k(op_i.k())
-                            .thresh(eff_thresh[i])
-                            .truncate_mode(f_work[i].get_impl()->get_truncate_mode())
-                            .pmap(f_work[i].get_pmap())
-                            .empty();
-        }
+        result[i] = FunctionFactory<R, 3>(target_world)
+                        .k(op_i.k())
+                        .thresh(eff_thresh[i])
+                        .truncate_mode(f_work[i].get_impl()->get_truncate_mode())
+                        .pmap(f_work[i].get_pmap())
+                        .empty();
         result[i].get_impl()->get_coeffs().process_pending();
     }
     if (target_world.size() > 1) {
@@ -1249,106 +1245,72 @@ template class WindowedSeparatedConvolution<double, 3>;
 namespace windowed_ns_bridge {
 
 bool env_opt_in_enabled() noexcept {
-    const char* val = std::getenv("MADNESS_WINDOWED_NS");
-    if (val == nullptr || val[0] == '\0') {
+    static const bool enabled = []() noexcept -> bool {
+        const char* val = std::getenv("MADNESS_WINDOWED_NS");
+        if (val == nullptr || val[0] == '\0') {
+            return false;
+        }
+        return (std::strcmp(val, "1") == 0 ||
+                std::strcmp(val, "true") == 0 ||
+                std::strcmp(val, "TRUE") == 0 ||
+                std::strcmp(val, "on") == 0 ||
+                std::strcmp(val, "ON") == 0 ||
+                std::strcmp(val, "yes") == 0 ||
+                std::strcmp(val, "YES") == 0);
+    }();
+    return enabled;
+}
+
+bool try_get_cubic_cell_width_3d(double& cw_L) noexcept {
+    const Tensor<double>& cw = FunctionDefaults<3>::get_cell_width();
+    const double L0 = cw(0L);
+    if (!(L0 > 0.0)) {
         return false;
     }
-    if (std::strcmp(val, "1") == 0 ||
-        std::strcmp(val, "true") == 0 ||
-        std::strcmp(val, "TRUE") == 0 ||
-        std::strcmp(val, "on") == 0 ||
-        std::strcmp(val, "ON") == 0 ||
-        std::strcmp(val, "yes") == 0 ||
-        std::strcmp(val, "YES") == 0) {
-        return true;
+    const double tol = 1e-13 * L0;
+    if (std::abs(cw(1L) - L0) > tol || std::abs(cw(2L) - L0) > tol) {
+        return false;
     }
-    return false;
+    cw_L = L0;
+    return true;
 }
 
 std::shared_ptr<const WindowedSeparatedConvolution<double, 3>>
 get_or_make(World& world,
+            std::mutex& slot_mtx,
             std::shared_ptr<const WindowedSeparatedConvolution<double, 3>>& slot,
             int op_type,
             double mu,
             double thresh,
-            int k,
-            const Tensor<double>& stored_coeffs,
-            const Tensor<double>& stored_exponents) {
-    if (!(thresh > 0.0 && thresh < 1.0) || k < 1) {
+            int k) {
+    if (!(thresh > 0.0 && thresh < 1.0) || k < 1 || mu < 0.0) {
         return nullptr;
     }
-    const Tensor<double>& cw = FunctionDefaults<3>::get_cell_width();
-    const double cw_L = cw(0L);
-    if (!(cw_L > 0.0)) {
+    if (!(op_type == static_cast<int>(OT_G12) || op_type == static_cast<int>(OT_BSH))) {
         return nullptr;
     }
-    if (std::abs(cw(1L) - cw_L) > 1e-13 * cw_L ||
-        std::abs(cw(2L) - cw_L) > 1e-13 * cw_L) {
+    double cw_L = 0.0;
+    if (!try_get_cubic_cell_width_3d(cw_L)) {
         return nullptr;
     }
 
-    const bool is_coulomb_or_bsh =
-        (op_type == static_cast<int>(OT_G12) || op_type == static_cast<int>(OT_BSH));
-    if (is_coulomb_or_bsh) {
-        if (mu < 0.0) {
-            return nullptr;
-        }
-        const WindowedKernelKind kind =
-            (op_type == static_cast<int>(OT_G12)) ? WindowedKernelKind::Coulomb
-                                                  : WindowedKernelKind::BSH;
-        const double eff_mu = (kind == WindowedKernelKind::Coulomb) ? 0.0 : mu;
+    const WindowedKernelKind kind =
+        (op_type == static_cast<int>(OT_G12)) ? WindowedKernelKind::Coulomb
+                                              : WindowedKernelKind::BSH;
+    const double eff_mu = (kind == WindowedKernelKind::Coulomb) ? 0.0 : mu;
 
-        static std::mutex bridge_mtx;
-        std::lock_guard<std::mutex> lock(bridge_mtx);
-        if (slot &&
-            slot->kind() == kind &&
-            slot->k() == k &&
-            slot->eps() == thresh &&
-            slot->mu_user() == eff_mu &&
-            std::abs(slot->cell_width() - cw_L) <= 1e-13 * std::max(1.0, cw_L)) {
-            return slot;
-        }
-
-        slot = std::make_shared<const WindowedSeparatedConvolution<double, 3>>(
-            world, kind, eff_mu, thresh, k);
+    std::lock_guard<std::mutex> lock(slot_mtx);
+    if (slot &&
+        slot->kind() == kind &&
+        slot->k() == k &&
+        slot->eps() == thresh &&
+        slot->mu_user() == eff_mu &&
+        std::abs(slot->cell_width() - cw_L) <= 1e-13 * std::max(1.0, cw_L)) {
         return slot;
     }
 
-    if (stored_coeffs.ndim() != 1 || stored_exponents.ndim() != 1 ||
-        stored_coeffs.size() <= 0 || stored_coeffs.size() != stored_exponents.size()) {
-        return nullptr;
-    }
-    const long n_terms = stored_coeffs.size();
-    for (long idx = 0; idx < n_terms; ++idx) {
-        if (!(stored_exponents(idx) > 0.0) || !madness::is_finite(stored_exponents(idx)) ||
-            !madness::is_finite(stored_coeffs(idx))) {
-            return nullptr;
-        }
-    }
-
-    static std::mutex custom_bridge_mtx;
-    std::lock_guard<std::mutex> lock(custom_bridge_mtx);
-    if (slot &&
-        slot->kind() == WindowedKernelKind::CustomGaussian &&
-        slot->k() == k &&
-        slot->eps() == thresh &&
-        std::abs(slot->cell_width() - cw_L) <= 1e-13 * std::max(1.0, cw_L) &&
-        static_cast<long>(slot->custom_coeffs_user().size()) == n_terms) {
-        bool same = true;
-        for (long idx = 0; idx < n_terms; ++idx) {
-            if (slot->custom_coeffs_user()[static_cast<std::size_t>(idx)] != stored_coeffs(idx) ||
-                slot->custom_expnts_user()[static_cast<std::size_t>(idx)] != stored_exponents(idx)) {
-                same = false;
-                break;
-            }
-        }
-        if (same) {
-            return slot;
-        }
-    }
-
     slot = std::make_shared<const WindowedSeparatedConvolution<double, 3>>(
-        world, stored_coeffs, stored_exponents, thresh, k);
+        world, kind, eff_mu, thresh, k);
     return slot;
 }
 

@@ -220,14 +220,14 @@ class GaussianNuclearDensityPotentialFunctor : public FunctionFunctorInterface<d
  public:
   using FunctionFunctorInterface<double,3>::operator();
 
-  /// Construct Gaussian nuclear potential functor. When \c special_level < 0 (default),
-  /// automatically selects a cell-width-aware initial refinement level `>= 15` that resolves
-  /// the smallest nuclear Gaussian radius `1 / xi_max` on arbitrarily large simulation boxes.
-  GaussianNuclearDensityPotentialFunctor(const madness::Molecule& molecule, int special_level = -1);
+  /// Construct Gaussian nuclear potential functor. Preserves legacy default \c special_level = 15;
+  /// pass \c special_level < 0 to opt in to lazy cell-width-aware auto-selection (`>= 15`)
+  /// resolving the smallest nuclear Gaussian radius `1 / xi_max` at projection time.
+  GaussianNuclearDensityPotentialFunctor(const madness::Molecule& molecule, int special_level = 15);
 
   double operator()(const madness::coord_3d& R) const final;
 
-  madness::Level special_level() const final { return special_level_; };
+  madness::Level special_level() const final;
 
   std::vector<coord_3d> special_points() const { return molecule.get_all_coords_vec(); }
 };
@@ -250,14 +250,14 @@ class FermiNuclearDensityFunctor : public FunctionFunctorInterface<double, 3> {
  public:
   using FunctionFunctorInterface<double,3>::operator();
 
-  /// Construct Fermi nuclear density functor. When \c special_level < 0 (default),
-  /// automatically selects a cell-width-aware initial refinement level `>= 18` that resolves
-  /// the nuclear half-density radius on arbitrarily large simulation boxes.
-  FermiNuclearDensityFunctor(const Atom& atom, int special_level = -1);
+  /// Construct Fermi nuclear density functor. Preserves legacy default \c special_level = 18;
+  /// pass \c special_level < 0 to opt in to lazy cell-width-aware auto-selection (`>= 18`)
+  /// resolving the nuclear half-density radius at projection time.
+  FermiNuclearDensityFunctor(const Atom& atom, int special_level = 18);
 
   double operator()(const madness::coord_3d& R) const final;
 
-  madness::Level special_level() const final { return special_level_; };
+  madness::Level special_level() const final;
 
   std::vector<coord_3d> special_points() const final { return {atom.get_coords()}; }
 };

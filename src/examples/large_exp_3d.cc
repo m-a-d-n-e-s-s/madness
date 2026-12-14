@@ -239,8 +239,7 @@ int main(int argc, char** argv) {
         SeparatedConvolution<double, 3> Gw0(world, w_coeff, w_exp, lo, thresh);
         Gw0.enable_windowed_ns(false);
         real_function_3d tmp0 = Gw0(f);
-        SeparatedConvolution<double, 3> Gw1(world, w_coeff, w_exp, lo, thresh);
-        Gw1.enable_windowed_ns(true);
+        WindowedSeparatedConvolution<double, 3> Gw1(world, w_coeff, w_exp, thresh, k);
         real_function_3d tmp1 = Gw1(f);
     }
 
@@ -285,12 +284,9 @@ int main(int argc, char** argv) {
         ff_before_trn.reconstruct();
         const TreeInspection bef_trn = examine_tree(ff_before_trn);
 
-        // 2. AFTER: WindowedSeparatedConvolution (via SeparatedConvolution opt-in bridge)
-        SeparatedConvolution<double, 3> G_after(world, coeff, expnt, lo, thresh);
-        G_after.enable_windowed_ns(true);
-        const auto wop_ptr = G_after.get_windowed_ns_op();
-        const std::string regime =
-            wop_ptr ? classify_regime(wop_ptr->plan(), static_cast<int>(depth)) : std::string("fallback");
+        // 2. AFTER: WindowedSeparatedConvolution (explicit custom-Gaussian API)
+        WindowedSeparatedConvolution<double, 3> G_after(world, coeff, expnt, thresh, k);
+        const std::string regime = classify_regime(G_after.plan(), static_cast<int>(depth));
 
         world.gop.fence();
         const double t0_aft = wall_time();

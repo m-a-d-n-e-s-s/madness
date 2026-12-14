@@ -37,6 +37,7 @@
 
 /// \ingroup function
 
+#include <mutex>
 #include <type_traits>
 #include <limits.h>
 #include <madness/misc/misc.h>
@@ -68,15 +69,15 @@ namespace madness {
 
     namespace windowed_ns_bridge {
         bool env_opt_in_enabled() noexcept;
+        bool try_get_cubic_cell_width_3d(double& cw_L) noexcept;
         std::shared_ptr<const WindowedSeparatedConvolution<double, 3>>
         get_or_make(World& world,
+                    std::mutex& slot_mtx,
                     std::shared_ptr<const WindowedSeparatedConvolution<double, 3>>& slot,
                     int op_type,
                     double mu,
                     double thresh,
-                    int k,
-                    const Tensor<double>& stored_coeffs,
-                    const Tensor<double>& stored_exponents);
+                    int k);
     } // namespace windowed_ns_bridge
 
     template<typename T, std::size_t NDIM>
@@ -229,6 +230,7 @@ namespace madness {
         mutable SimpleCache< SeparatedConvolutionData<Q,NDIM>, 2*NDIM > mod_data; ///< cache for all terms, dims and displacements
 
         int windowed_ns_mode_ = -1; ///< -1: defer to MADNESS_WINDOWED_NS env var (default OFF), 0: disabled, 1: enabled
+        mutable std::mutex windowed_ns_mtx_;
         mutable std::shared_ptr<const WindowedSeparatedConvolution<double, 3>> windowed_ns_op_;
 
     public:
@@ -257,9 +259,12 @@ namespace madness {
 
         /// Opt in (`flag = true`) or opt out (`flag = false`) of Windowed NS execution
         /// on eligible 3D cubic free-space Coulomb (`OT_G12`) and BSH (`OT_BSH`) operators.
-        SeparatedConvolution<Q,NDIM>& enable_windowed_ns(bool flag = true) noexcept {
+        SeparatedConvolution<Q,NDIM>& enable_windowed_ns(bool flag = true) {
             windowed_ns_mode_ = flag ? 1 : 0;
-            if (!flag) windowed_ns_op_.reset();
+            if (!flag) {
+                std::lock_guard<std::mutex> lock(windowed_ns_mtx_);
+                windowed_ns_op_.reset();
+            }
             return *this;
         }
 
@@ -268,33 +273,15 @@ namespace madness {
                 const bool active = (windowed_ns_mode_ == 1) ||
                                     (windowed_ns_mode_ < 0 && windowed_ns_bridge::env_opt_in_enabled());
                 if (!active) return false;
-                const bool is_coulomb_or_bsh = (info.type == OT_G12 || info.type == OT_BSH);
-                const bool is_custom_gaussian =
-                    (!is_coulomb_or_bsh &&
-                     stored_coeffs.ndim() == 1 &&
-                     stored_exponents.ndim() == 1 &&
-                     stored_coeffs.size() > 0 &&
-                     stored_coeffs.size() == stored_exponents.size());
-                if (!(is_coulomb_or_bsh || is_custom_gaussian)) return false;
-                if (is_coulomb_or_bsh && info.mu < 0.0) return false;
+                if (!(info.type == OT_G12 || info.type == OT_BSH)) return false;
+                if (info.mu < 0.0) return false;
                 if (!(info.thresh > 0.0 && info.thresh < 1.0)) return false;
                 if (modified_ || particle_ != 1 || images_only_) return false;
                 if (lattice_summed_.any() || func_domain_is_periodic_.any() || range_restricted()) return false;
                 if (FunctionDefaults<3>::get_bc().is_periodic_any()) return false;
                 if (info.truncate_lowexp_gaussians.value_or(false)) return false;
-                const Tensor<double>& cw = FunctionDefaults<3>::get_cell_width();
-                if (!(cw(0L) > 0.0)) return false;
-                if (std::abs(cw(1L) - cw(0L)) > 1e-13 * cw(0L) ||
-                    std::abs(cw(2L) - cw(0L)) > 1e-13 * cw(0L)) return false;
-                if (is_custom_gaussian) {
-                    const long n_terms = stored_exponents.size();
-                    for (long idx = 0; idx < n_terms; ++idx) {
-                        if (!(stored_exponents(idx) > 0.0) || !madness::is_finite(stored_exponents(idx)) ||
-                            !madness::is_finite(stored_coeffs(idx))) {
-                            return false;
-                        }
-                    }
-                }
+                double cw_L = 0.0;
+                if (!windowed_ns_bridge::try_get_cubic_cell_width_3d(cw_L)) return false;
                 return true;
             } else {
                 return false;
@@ -307,13 +294,12 @@ namespace madness {
                 if (!windowed_ns_enabled()) return nullptr;
                 return windowed_ns_bridge::get_or_make(
                     this->get_world(),
+                    windowed_ns_mtx_,
                     windowed_ns_op_,
                     static_cast<int>(info.type),
                     info.mu,
                     info.thresh,
-                    k,
-                    stored_coeffs,
-                    stored_exponents);
+                    k);
             } else {
                 return nullptr;
             }

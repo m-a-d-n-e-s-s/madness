@@ -339,12 +339,23 @@ TEST(DFNuclearFunctors, OriginSafeAndCellWidthScaleAware) {
     madness::Molecule mol;
     mol.add_atom(0.0, 0.0, 0.0, 10.0, 10); // Neon at origin
 
+    // Legacy defaults (15 for Gaussian, 18 for Fermi) must remain unchanged
+    madness::FunctionDefaults<3>::set_cubic_cell(-200.0, 200.0);
+    madness::GaussianNuclearDensityPotentialFunctor default_g(mol);
+    madness::FermiNuclearDensityFunctor default_f(mol.get_atom(0));
+    EXPECT_EQ(default_g.special_level(), 15);
+    EXPECT_EQ(default_f.special_level(), 18);
+
+    // Opt-in auto-selection (`special_level = -1`) must adapt lazily to set_cubic_cell
+    // even when constructed BEFORE the simulation box is changed.
+    madness::FunctionDefaults<3>::set_cubic_cell(-10.0, 10.0);
+    madness::GaussianNuclearDensityPotentialFunctor gfunc(mol, -1);
+    madness::FermiNuclearDensityFunctor ffunc(mol.get_atom(0), -1);
+
     int prev_gauss_lvl = 0;
     int prev_fermi_lvl = 0;
     for (double L : {30.0, 50.0, 100.0, 200.0}) {
         madness::FunctionDefaults<3>::set_cubic_cell(-L, L);
-        madness::GaussianNuclearDensityPotentialFunctor gfunc(mol);
-        madness::FermiNuclearDensityFunctor ffunc(mol.get_atom(0));
 
         // Origin evaluation must be finite and smooth (no 0/0 NaN)
         const double v0 = gfunc(madness::coord_3d{0.0, 0.0, 0.0});
@@ -369,6 +380,8 @@ TEST(DFNuclearFunctors, OriginSafeAndCellWidthScaleAware) {
         const double h_g = (2.0 * L) / std::ldexp(1.0, gfunc.special_level());
         EXPECT_LE(h_g, 1.0e-4);
     }
+    EXPECT_GT(gfunc.special_level(), 15);
+    EXPECT_GT(ffunc.special_level(), 18);
 
     // Explicit special_level override is still honored verbatim
     madness::GaussianNuclearDensityPotentialFunctor explicit_g(mol, 16);

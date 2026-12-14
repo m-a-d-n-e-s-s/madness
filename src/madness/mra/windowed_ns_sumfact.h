@@ -4072,16 +4072,12 @@ Function<T, 3> apply_windowed_ns_3d(
         Function<T, 3>& ff = const_cast<Function<T, 3>&>(f);
         const bool was_compressed = prepare_windowed_ns_input_3d(ff, true);
 
-        Function<T, 3> result;
-        {
-            windowed_parallel_detail::SingleRankWorldObjLock obj_lock(world);
-            result = FunctionFactory<T, 3>(world)
-                         .k(k)
-                         .thresh(eff_thresh)
-                         .truncate_mode(ff.get_impl()->get_truncate_mode())
-                         .pmap(ff.get_pmap())
-                         .empty();
-        }
+        Function<T, 3> result = FunctionFactory<T, 3>(world)
+                                    .k(k)
+                                    .thresh(eff_thresh)
+                                    .truncate_mode(ff.get_impl()->get_truncate_mode())
+                                    .pmap(ff.get_pmap())
+                                    .empty();
         result.get_impl()->get_coeffs().process_pending();
         if (world.size() > 1) {
             world.gop.fence();
@@ -4111,15 +4107,12 @@ Function<T, 3> apply_windowed_ns_3d(
         Function<T, 3> f_sub = copy(world, f, true);
         const bool was_compressed = prepare_windowed_ns_input_3d(f_sub, true);
 
-        {
-            windowed_parallel_detail::SingleRankWorldObjLock obj_lock(world);
-            result = FunctionFactory<T, 3>(world)
-                         .k(k)
-                         .thresh(eff_thresh)
-                         .truncate_mode(f_sub.get_impl()->get_truncate_mode())
-                         .pmap(f_sub.get_pmap())
-                         .empty();
-        }
+        result = FunctionFactory<T, 3>(world)
+                     .k(k)
+                     .thresh(eff_thresh)
+                     .truncate_mode(f_sub.get_impl()->get_truncate_mode())
+                     .pmap(f_sub.get_pmap())
+                     .empty();
         result.get_impl()->get_coeffs().process_pending();
         if (world.size() > 1) {
             world.gop.fence();
