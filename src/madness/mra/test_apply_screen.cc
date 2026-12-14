@@ -506,6 +506,23 @@ int test_exchange_geometry(World& world, const real_convolution_3d& P, const dou
     return t.end();
 }
 
+/// T7: without a screen the tasks of an apply may go to another rank, which is where apply_randomize
+/// sends some of them, so the empty handle they carry has to travel.
+int test_randomized_unscreened(World& world, const real_convolution_3d& P, const double thresh) {
+    test_output t("apply screen T7: apply_randomize without a screen");
+    t.set_do_print(world.rank() == 0);
+    typedef std::shared_ptr<FunctionFunctorInterface<double,D>> functorT;
+    real_function_3d g = project(world, functorT(new Gauss(1.5, Vector<double,D>(0.0))), thresh);
+    const real_function_3d ref = apply(P, g);
+    FunctionDefaults<D>::set_apply_randomize(true);
+    const real_function_3d u = apply(P, g);
+    FunctionDefaults<D>::set_apply_randomize(false);
+    const double err = (u - ref).norm2();
+    if (world.rank() == 0) printf("  T7: difference to the apply without apply_randomize %.3e\n", err);
+    t.checkpoint(err < thresh, "T7 same potential with and without apply_randomize");
+    return t.end();
+}
+
 int main(int argc, char** argv) {
     World& world = initialize(argc, argv);
     startup(world, argc, argv, true);
@@ -520,6 +537,7 @@ int main(int argc, char** argv) {
         success += test_complex(world, P, o, thresh);
         success += test_sup_bound(world, thresh);
         success += test_exchange_geometry(world, P, thresh);
+        success += test_randomized_unscreened(world, P, thresh);
     }
     success += test_shell_loop(world);
 
