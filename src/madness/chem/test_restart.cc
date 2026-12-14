@@ -636,6 +636,56 @@ void test_serialization() {
           "serialize: archive_same_hamiltonian");
 }
 
+/// The geometry parameters of a molecule saved before a key existed: the
+/// same set with that key left out, as the older code wrote it.
+struct OlderGeometryParameters : Molecule::GeometryParameters {
+    explicit OlderGeometryParameters(const Molecule::GeometryParameters& current)
+        : Molecule::GeometryParameters(current) {}
+    void drop(const std::string& key) { parameters.erase(key); }
+};
+
+void test_molecule_saved_before_psp_file() {
+    // A restart file written before `psp_file` was registered holds a molecule
+    // whose parameter set has no such key. Reading it must give the default
+    // ("none"), and the restart check that compares pseudopotential files must
+    // not fail on it. A saved parameter with a non-default value must survive
+    // the read, so filling in the missing key cannot reset the others.
+    Molecule old = lih();
+    OlderGeometryParameters parameters(old.parameters);
+    parameters.set_user_defined_value<bool>("no_orient", true);
+    parameters.drop("psp_file");
+    old.parameters = parameters;
+
+    const std::size_t bufsize = 1 << 16;
+    std::vector<unsigned char> buf(bufsize);
+    {
+        archive::BufferOutputArchive ar(buf.data(), bufsize);
+        ar & old;
+    }
+    Molecule read;
+    {
+        archive::BufferInputArchive ar(buf.data(), bufsize);
+        ar & read;
+    }
+    bool readable = false;
+    try {
+        readable = read.parameters.psp_file() == "none";
+    } catch (const std::exception&) {}
+    check(readable, "a molecule saved without psp_file reads it as none");
+    check(read.parameters.no_orient(), "a saved non-default parameter survives the read");
+
+    try {
+        const auto moldft = RestartCapabilities::all();
+        const RestartPlan plan = plan_restart(RestartMode::automatic,
+                with_archive(converged_archive(1.e-6, 1.e-4, Representation::mo, read)),
+                moldft, ladder, user_dconv, lih(), Representation::mo);
+        check(plan.source == RestartSource::restartdata,
+              "an archive saved without psp_file is still read");
+    } catch (const std::exception& error) {
+        check(false, std::string("an archive saved without psp_file: ") + error.what());
+    }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -647,6 +697,7 @@ int main(int argc, char** argv) {
     test_explicit_modes();
     test_single_rung_ladder();
     test_serialization();
+    test_molecule_saved_before_psp_file();
 
     if (world.rank() == 0) {
         print("");

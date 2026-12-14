@@ -1,5 +1,6 @@
 
 #include<madness/chem/gth_pseudopotential.h>
+#include<stdexcept>
 #include<cstdlib>
 #include<fstream>
 
@@ -22,13 +23,19 @@ namespace madness {
             std::ifstream f(cand.c_str());
             if (f.good()) return cand;
         }
-        {
-            std::string cand = std::string(MRA_CHEMDATA_DIR) + "/../../apps/moldft/" + filename;
-            std::ifstream f(cand.c_str());
-            if (f.good()) return cand;
-        }
 #endif
         return filename;
+    }
+
+    std::string gth_file_functional(const std::string& resolved_filename) {
+        TiXmlDocument doc(resolved_filename);
+        if (!doc.LoadFile()) return "";
+        for (TiXmlElement* node = doc.FirstChildElement(); node; node = node->NextSiblingElement()) {
+            if (strcmp(node->Value(), "name") != 0) continue;
+            const char* functional = node->Attribute("functional");
+            return functional ? functional : "";
+        }
+        return "";
     }
 
     double get_charge_from_file(const std::string filename, unsigned int atype) {
@@ -36,7 +43,9 @@ namespace madness {
         std::string resolved = resolve_gth_filename(filename);
         TiXmlDocument doc(resolved);
         if (!doc.LoadFile()) {
-            MADNESS_EXCEPTION(("Failed to load GTH pseudopotential file: " + resolved).c_str(), 0);
+            // a std::runtime_error owns its message; MadnessException would keep a
+            // pointer into a temporary string
+            throw std::runtime_error("Failed to load GTH pseudopotential file: " + resolved);
         }
 
         bool success = false;
