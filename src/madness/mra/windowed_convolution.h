@@ -74,6 +74,12 @@ struct WindowedConvolutionOptions {
 ///   - Stage 4: Scale-windowed (`W` levels, `<= W * M` active Gaussians/level) sum-factorized
 ///              NS application with Theorem 3.1 boundary-halo commutation.
 ///   - Stage 5: Bottom-up coarse-leaf spillover restriction + standard tree reconstruction.
+///
+/// \note The `SeparatedConvolution::enable_windowed_ns` / `MADNESS_WINDOWED_NS` bridge
+///       dispatches eligible 3D cubic free-space Coulomb (`OT_G12`) and BSH (`OT_BSH`)
+///       operators for all valid wavelet orders `k >= 1`: stencils adaptively use `max_disp = 2`
+///       for `k >= 6` (zero runtime or memory overhead) and up to `kMaxDispCap = 4` for `k < 6`
+///       (matching legacy 3D `Displacements<3>::bmax_default() = 4`).
 template <typename Q, std::size_t NDIM>
 class WindowedSeparatedConvolution {
     static_assert(NDIM == 3 && std::is_same_v<Q, double>,

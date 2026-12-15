@@ -2553,6 +2553,97 @@ void run_gate4(World& world, const SuiteOptions& opts, GateReporter& rep, Parity
                            !op_custom.windowed_ns_enabled() &&
                                op_custom.get_windowed_ns_op() == nullptr);
         }
+
+        // [E1] Native bmax=4 accuracy at low wavelet orders k = 4, 5 (testbsh mu=1, L=200, alpha=100)
+        {
+            ScopedMraDefaults e1_guard(world);
+            FunctionDefaults<3>::set_cubic_cell(-100.0, 100.0);
+            FunctionDefaults<3>::set_thresh(1e-6);
+            FunctionDefaults<3>::set_refine(true);
+            FunctionDefaults<3>::set_autorefine(true);
+            FunctionDefaults<3>::set_truncate_mode(1);
+            FunctionDefaults<3>::set_truncate_on_project(true);
+            FunctionDefaults<3>::set_initial_level(6);
+
+            struct E1QExact : public FunctionFunctorInterface<double, 3> {
+                double alpha;
+                explicit E1QExact(double a) : alpha(a) {}
+                double eval_r(double r) const {
+                    double val = 0.0;
+                    if (r < 1e-5) {
+                        val = (2.0 * std::sqrt(alpha) / madness::constants::sqrt_pi +
+                               std::exp(0.25 / alpha) * (std::erf(0.5 / std::sqrt(alpha)) - 1.0) +
+                               ((2.0 / 3.0) * (0.5 - alpha) * std::sqrt(alpha) /
+                                    madness::constants::sqrt_pi +
+                                std::exp(0.25 / alpha) * (std::erf(0.5 / std::sqrt(alpha)) - 1.0) /
+                                    6.0) *
+                                   r * r);
+                    } else {
+                        const double e_p = std::exp((1.0 + 4.0 * alpha * r) / (4.0 * alpha));
+                        const double e_m = std::exp((1.0 - 4.0 * alpha * r) / (4.0 * alpha));
+                        val = (-e_p + e_m +
+                               e_p * std::erf((2.0 * alpha * r + 1.0) / (2.0 * std::sqrt(alpha))) +
+                               e_m * std::erf((2.0 * alpha * r - 1.0) / (2.0 * std::sqrt(alpha)))) /
+                              (2.0 * r);
+                    }
+                    return val / (4.0 * madness::constants::pi);
+                }
+                double operator()(const coord_3d& r) const override {
+                    return eval_r(std::sqrt(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]));
+                }
+            };
+            const double alpha = 100.0;
+            const E1QExact q_exact_functor(alpha);
+            const double q0_exact = q_exact_functor.eval_r(0.0);
+
+            for (int low_k : {4, 5}) {
+                FunctionDefaults<3>::set_k(low_k);
+                auto op_bsh_win = madness::BSHOperator<3>(world, 1.0, 1e-4, 1e-8);
+                op_bsh_win.enable_windowed_ns(true);
+                auto op_bsh_leg = madness::BSHOperator<3>(world, 1.0, 1e-4, 1e-8);
+                op_bsh_leg.enable_windowed_ns(false);
+                auto op_coul_win = madness::CoulombOperator(world, 1e-4, 1e-8);
+                op_coul_win.enable_windowed_ns(true);
+
+                Function<double, 3> f_in =
+                    FunctionFactory<double, 3>(world)
+                        .f([](const coord_3d& r) {
+                            constexpr double a = 100.0;
+                            const double c = std::pow(a / madness::constants::pi, 1.5);
+                            return c * std::exp(-a * (r[0] * r[0] + r[1] * r[1] + r[2] * r[2]));
+                        })
+                        .k(low_k)
+                        .thresh(1e-6);
+                f_in.truncate();
+
+                Function<double, 3> qref =
+                    FunctionFactory<double, 3>(world)
+                        .functor(std::shared_ptr<FunctionFunctorInterface<double, 3>>(
+                            new E1QExact(alpha)))
+                        .k(low_k)
+                        .thresh(1e-6);
+                qref.truncate();
+                const double qerr = qref.err(q_exact_functor);
+
+                Function<double, 3> u_win = op_bsh_win(f_in);
+                Function<double, 3> u_leg = op_bsh_leg(f_in);
+                const double opferr = u_win.err(q_exact_functor);
+                const double origin_err_win = std::abs(u_win(coord_3d(0.0)) - q0_exact);
+                const double origin_err_leg = std::abs(u_leg(coord_3d(0.0)) - q0_exact);
+                const double origin_bound = std::max({5.0 * origin_err_leg, 2.0 * qerr, 1e-6});
+
+                const std::string tag = "Gate 4g [E1] k=" + std::to_string(low_k);
+                rep.check_true(tag + " SeparatedConvolution bridge natively enabled",
+                               op_bsh_win.windowed_ns_enabled() &&
+                                   op_bsh_win.get_windowed_ns_op() != nullptr &&
+                                   op_coul_win.windowed_ns_enabled() &&
+                                   op_coul_win.get_windowed_ns_op() != nullptr);
+                rep.check_le(tag + " BSH L2 err <= 1.5*qerr (native bmax=4)", opferr, 1.5 * qerr);
+                rep.check_le(tag + " BSH origin pointwise err (no 10x spike)",
+                             origin_err_win,
+                             origin_bound);
+            }
+        }
     }
 
     rep.end_gate("Gate 4");

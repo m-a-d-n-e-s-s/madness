@@ -1023,49 +1023,54 @@ inline SlotOp1D make_slot_op_1d(int r,
 /// Per-displacement 1D stencil screening & low-rank SVD selection using exact `StencilSVD1D`
 /// Frobenius tail norms with symmetric `-disp/+disp` parity pairing.
 ///
-/// Populates `out_ops[disp + kMaxDisp]` and returns `max_active_disp in [-1, m_bw]`. When
+/// Populates `out_ops[disp + kMaxDispCap]` and returns `max_active_disp in [-1, min(m_bw, entry_max_disp)]`. When
 /// `min_active_bw >= 1` and `max_active_disp >= 0`, preserves `disp in [-min_active_bw, +min_active_bw]`
 /// (at minimum rank 1) whenever `svd_arr[slot].normf > 0` so Theorem 3.1 boundary commutation and
 /// constant-polynomial neighbor cancellation remain algebraically intact.
 inline int select_active_1d_slots(
     int m_bw,
     int min_active_bw,
+    int entry_max_disp,
     long d_in,
     long d_out,
-    const std::array<Tensor<double>, StencilEntry1D::kNumDisp>& dense_arr,
-    const std::array<StencilSVD1D, StencilEntry1D::kNumDisp>& svd_arr,
+    const std::vector<Tensor<double>>& dense_arr,
+    const std::vector<StencilSVD1D>& svd_arr,
     double abs_weight,
     double term_svd_tol,
     std::array<SlotOp1D, StencilEntry1D::kNumDisp>& out_ops) noexcept {
     out_ops = {};
+    m_bw = std::min(m_bw, entry_max_disp);
     if (m_bw < 0 || !(abs_weight > 0.0)) return -1;
 
     double max_1d = 0.0;
     for (int d = -m_bw; d <= m_bw; ++d) {
-        const std::size_t slot = static_cast<std::size_t>(d + StencilEntry1D::kMaxDisp);
-        max_1d = std::max(max_1d, svd_arr[slot].normf);
+        const std::size_t src_slot = static_cast<std::size_t>(d + entry_max_disp);
+        max_1d = std::max(max_1d, svd_arr[src_slot].normf);
     }
     if (!(max_1d > 0.0)) return -1;
 
     const double tol_1d = term_svd_tol / (3.0 * abs_weight * max_1d * max_1d);
     int max_active = -1;
 
-    constexpr std::size_t slot0 = static_cast<std::size_t>(StencilEntry1D::kMaxDisp);
-    const int r0 = svd_arr[slot0].required_rank(tol_1d);
+    const std::size_t src_slot0 = static_cast<std::size_t>(entry_max_disp);
+    constexpr std::size_t dst_slot0 = static_cast<std::size_t>(StencilEntry1D::kMaxDispCap);
+    const int r0 = svd_arr[src_slot0].required_rank(tol_1d);
     if (r0 > 0) {
-        out_ops[slot0] = make_slot_op_1d(r0, d_in, d_out, dense_arr[slot0], svd_arr[slot0]);
-        if (out_ops[slot0].active) max_active = 0;
+        out_ops[dst_slot0] = make_slot_op_1d(r0, d_in, d_out, dense_arr[src_slot0], svd_arr[src_slot0]);
+        if (out_ops[dst_slot0].active) max_active = 0;
     }
 
     for (int d = 1; d <= m_bw; ++d) {
-        const std::size_t slot_neg = static_cast<std::size_t>(-d + StencilEntry1D::kMaxDisp);
-        const std::size_t slot_pos = static_cast<std::size_t>(+d + StencilEntry1D::kMaxDisp);
-        const int r = std::max(svd_arr[slot_neg].required_rank(tol_1d),
-                               svd_arr[slot_pos].required_rank(tol_1d));
+        const std::size_t src_neg = static_cast<std::size_t>(-d + entry_max_disp);
+        const std::size_t src_pos = static_cast<std::size_t>(+d + entry_max_disp);
+        const std::size_t dst_neg = static_cast<std::size_t>(-d + StencilEntry1D::kMaxDispCap);
+        const std::size_t dst_pos = static_cast<std::size_t>(+d + StencilEntry1D::kMaxDispCap);
+        const int r = std::max(svd_arr[src_neg].required_rank(tol_1d),
+                               svd_arr[src_pos].required_rank(tol_1d));
         if (r > 0) {
-            out_ops[slot_neg] = make_slot_op_1d(r, d_in, d_out, dense_arr[slot_neg], svd_arr[slot_neg]);
-            out_ops[slot_pos] = make_slot_op_1d(r, d_in, d_out, dense_arr[slot_pos], svd_arr[slot_pos]);
-            if (out_ops[slot_neg].active || out_ops[slot_pos].active) {
+            out_ops[dst_neg] = make_slot_op_1d(r, d_in, d_out, dense_arr[src_neg], svd_arr[src_neg]);
+            out_ops[dst_pos] = make_slot_op_1d(r, d_in, d_out, dense_arr[src_pos], svd_arr[src_pos]);
+            if (out_ops[dst_neg].active || out_ops[dst_pos].active) {
                 max_active = d;
             }
         }
@@ -1074,15 +1079,17 @@ inline int select_active_1d_slots(
     if (max_active >= 0 && max_active < min_active_bw) {
         const int req_hi = std::min(m_bw, min_active_bw);
         for (int d = 1; d <= req_hi; ++d) {
-            const std::size_t slot_neg = static_cast<std::size_t>(-d + StencilEntry1D::kMaxDisp);
-            const std::size_t slot_pos = static_cast<std::size_t>(+d + StencilEntry1D::kMaxDisp);
-            if (!out_ops[slot_neg].active && svd_arr[slot_neg].normf > 0.0) {
-                out_ops[slot_neg] = make_slot_op_1d(1, d_in, d_out, dense_arr[slot_neg], svd_arr[slot_neg]);
+            const std::size_t src_neg = static_cast<std::size_t>(-d + entry_max_disp);
+            const std::size_t src_pos = static_cast<std::size_t>(+d + entry_max_disp);
+            const std::size_t dst_neg = static_cast<std::size_t>(-d + StencilEntry1D::kMaxDispCap);
+            const std::size_t dst_pos = static_cast<std::size_t>(+d + StencilEntry1D::kMaxDispCap);
+            if (!out_ops[dst_neg].active && svd_arr[src_neg].normf > 0.0) {
+                out_ops[dst_neg] = make_slot_op_1d(1, d_in, d_out, dense_arr[src_neg], svd_arr[src_neg]);
             }
-            if (!out_ops[slot_pos].active && svd_arr[slot_pos].normf > 0.0) {
-                out_ops[slot_pos] = make_slot_op_1d(1, d_in, d_out, dense_arr[slot_pos], svd_arr[slot_pos]);
+            if (!out_ops[dst_pos].active && svd_arr[src_pos].normf > 0.0) {
+                out_ops[dst_pos] = make_slot_op_1d(1, d_in, d_out, dense_arr[src_pos], svd_arr[src_pos]);
             }
-            if (out_ops[slot_neg].active || out_ops[slot_pos].active) {
+            if (out_ops[dst_neg].active || out_ops[dst_pos].active) {
                 max_active = std::max(max_active, d);
             }
         }
@@ -1381,6 +1388,7 @@ inline void execute_sumfact_3d(
     const SumFactGraph3D& graph,
     long d_in,
     long d_out,
+    int m_bw,
     const std::array<SlotOp1D, StencilEntry1D::kNumDisp>& slot_ops,
     double weight,
     const std::vector<const T*>& src_ptrs,
@@ -1408,25 +1416,30 @@ inline void execute_sumfact_3d(
     scratch.buf_x.ensure(need_x);
     scratch.buf_xy.ensure(need_xy);
 
-    // Fold `weight` into a tiny L1-resident copy of the active 1D Z operators (`<= 5` matrices)
-    // so Sweep 3 accumulates directly into `tgt_out_ptrs[ti]` with zero `uz` buffer / `aligned_axpy`.
+    // Fold `weight` into a tiny L1-resident copy of the active 1D Z operators (`<= 5` matrices on
+    // stack for `m_bw <= 2`, routing `m_bw > 2` to `scratch.z_op_buf` for zero stack growth on `k >= 6`).
     const std::size_t slot_stride = static_cast<std::size_t>(std::max(d_in, d_out) * d_out);
+    constexpr int kStackMaxDisp = 2;
+    constexpr std::size_t kStackNumDisp = 2 * kStackMaxDisp + 1;
     constexpr std::size_t kStackSlotStride = 576;
-    alignas(64) std::array<double, StencilEntry1D::kNumDisp * kStackSlotStride> z_stack_buf;
+    alignas(64) std::array<double, kStackNumDisp * kStackSlotStride> z_stack_buf;
+    const std::size_t active_num_disp = static_cast<std::size_t>(2 * m_bw + 1);
     double* z_buf_base = nullptr;
-    if (slot_stride <= kStackSlotStride) {
+    if (m_bw <= kStackMaxDisp && slot_stride <= kStackSlotStride) {
         z_buf_base = z_stack_buf.data();
     } else {
-        const std::size_t need_z_op = StencilEntry1D::kNumDisp * slot_stride;
+        const std::size_t need_z_op = active_num_disp * slot_stride;
         scratch.z_op_buf.ensure(need_z_op);
         z_buf_base = scratch.z_op_buf.data();
     }
 
     std::array<SlotOp1D, StencilEntry1D::kNumDisp> z_slot_ops = slot_ops;
-    for (std::size_t slot = 0; slot < StencilEntry1D::kNumDisp; ++slot) {
+    for (int disp = -m_bw; disp <= m_bw; ++disp) {
+        const std::size_t slot = static_cast<std::size_t>(disp + StencilEntry1D::kMaxDispCap);
         SlotOp1D& zop = z_slot_ops[slot];
         if (!zop.active) continue;
-        double* MADNESS_RESTRICT dst_op = z_buf_base + slot * slot_stride;
+        const std::size_t buf_idx = static_cast<std::size_t>(disp + m_bw);
+        double* MADNESS_RESTRICT dst_op = z_buf_base + buf_idx * slot_stride;
         if (zop.use_svd) {
             const std::size_t n_el = static_cast<std::size_t>(zop.rank * d_out);
             for (std::size_t i = 0; i < n_el; ++i) {
@@ -1463,7 +1476,7 @@ inline void execute_sumfact_3d(
                 for (std::uint32_t e = e_begin; e < e_end; ++e) {
                     const StencilEdge1D edge = graph.x_edges[e];
                     const SlotOp1D& sop = slot_ops[static_cast<std::size_t>(
-                        static_cast<int>(edge.disp) + StencilEntry1D::kMaxDisp)];
+                        static_cast<int>(edge.disp) + StencilEntry1D::kMaxDispCap)];
                     if (!sop.active) continue;
                     apply_slot_edge_1d(dimi_x,
                                        d_in,
@@ -1498,7 +1511,7 @@ inline void execute_sumfact_3d(
                 for (std::uint32_t e = e_begin; e < e_end; ++e) {
                     const StencilEdge1D edge = graph.xy_edges[e];
                     const SlotOp1D& sop = slot_ops[static_cast<std::size_t>(
-                        static_cast<int>(edge.disp) + StencilEntry1D::kMaxDisp)];
+                        static_cast<int>(edge.disp) + StencilEntry1D::kMaxDispCap)];
                     if (!sop.active) continue;
                     const T* src =
                         ux_base + static_cast<std::size_t>(edge.src_idx) * static_cast<std::size_t>(size_x);
@@ -1528,7 +1541,7 @@ inline void execute_sumfact_3d(
                 for (std::uint32_t e = e_begin; e < e_end; ++e) {
                     const StencilEdge1D edge = graph.z_edges[e];
                     const SlotOp1D& sop = z_slot_ops[static_cast<std::size_t>(
-                        static_cast<int>(edge.disp) + StencilEntry1D::kMaxDisp)];
+                        static_cast<int>(edge.disp) + StencilEntry1D::kMaxDispCap)];
                     if (!sop.active) continue;
                     const T* src = uxy_base +
                                    static_cast<std::size_t>(edge.src_idx) * static_cast<std::size_t>(size_y);
@@ -1556,6 +1569,7 @@ inline void execute_sumfact_batch_3d(
     const SumFactGraph3D& graph,
     long d_in,
     long d_out,
+    int m_bw,
     const std::vector<FusedSumFactTerm>& terms,
     const std::vector<const T*>& src_ptrs,
     const std::vector<T*>& tgt_out_ptrs,
@@ -1565,6 +1579,7 @@ inline void execute_sumfact_batch_3d(
         execute_sumfact_3d(graph,
                            d_in,
                            d_out,
+                           m_bw,
                            *terms[0].slot_ops,
                            terms[0].weight,
                            src_ptrs,
@@ -1598,7 +1613,7 @@ inline void execute_sumfact_batch_3d(
     if (sub_cap <= 1) {
         for (const FusedSumFactTerm& ft : terms) {
             execute_sumfact_3d(
-                graph, d_in, d_out, *ft.slot_ops, ft.weight, src_ptrs, tgt_out_ptrs, scratch);
+                graph, d_in, d_out, m_bw, *ft.slot_ops, ft.weight, src_ptrs, tgt_out_ptrs, scratch);
         }
         return;
     }
@@ -1606,8 +1621,9 @@ inline void execute_sumfact_batch_3d(
     MADNESS_CHECK(scratch.world_ptr != nullptr);
     World& sf_world = *scratch.world_ptr;
 
+    const std::size_t active_num_disp = static_cast<std::size_t>(2 * m_bw + 1);
     const std::size_t slot_stride = static_cast<std::size_t>(std::max(d_in, d_out) * d_out);
-    scratch.z_op_buf.ensure(sub_cap * StencilEntry1D::kNumDisp * slot_stride);
+    scratch.z_op_buf.ensure(sub_cap * active_num_disp * slot_stride);
 
     std::array<std::array<SlotOp1D, StencilEntry1D::kNumDisp>, kMaxFusedTerms> z_ops_sub;
 
@@ -1617,6 +1633,7 @@ inline void execute_sumfact_batch_3d(
             execute_sumfact_3d(graph,
                                d_in,
                                d_out,
+                               m_bw,
                                *terms[t0].slot_ops,
                                terms[t0].weight,
                                src_ptrs,
@@ -1634,11 +1651,13 @@ inline void execute_sumfact_batch_3d(
         for (std::size_t s = 0; s < n_sub; ++s) {
             const double w = terms[t0 + s].weight;
             z_ops_sub[s] = *terms[t0 + s].slot_ops;
-            for (std::size_t slot = 0; slot < StencilEntry1D::kNumDisp; ++slot) {
+            for (int disp = -m_bw; disp <= m_bw; ++disp) {
+                const std::size_t slot = static_cast<std::size_t>(disp + StencilEntry1D::kMaxDispCap);
                 SlotOp1D& zop = z_ops_sub[s][slot];
                 if (!zop.active) continue;
+                const std::size_t buf_idx = static_cast<std::size_t>(disp + m_bw);
                 double* MADNESS_RESTRICT dst_op =
-                    z_buf_base + (s * StencilEntry1D::kNumDisp + slot) * slot_stride;
+                    z_buf_base + (s * active_num_disp + buf_idx) * slot_stride;
                 if (zop.use_svd) {
                     const std::size_t n_el = static_cast<std::size_t>(zop.rank * d_out);
                     for (std::size_t i = 0; i < n_el; ++i) {
@@ -1682,7 +1701,7 @@ inline void execute_sumfact_batch_3d(
                         for (std::uint32_t e = e_begin; e < e_end; ++e) {
                             const StencilEdge1D edge = graph.x_edges[e];
                             const SlotOp1D& sop = sops[static_cast<std::size_t>(
-                                static_cast<int>(edge.disp) + StencilEntry1D::kMaxDisp)];
+                                static_cast<int>(edge.disp) + StencilEntry1D::kMaxDispCap)];
                             if (!sop.active) continue;
                             apply_slot_edge_1d(dimi_x,
                                                d_in,
@@ -1728,7 +1747,7 @@ inline void execute_sumfact_batch_3d(
                         for (std::uint32_t e = e_begin; e < e_end; ++e) {
                             const StencilEdge1D edge = graph.xy_edges[e];
                             const SlotOp1D& sop = sops[static_cast<std::size_t>(
-                                static_cast<int>(edge.disp) + StencilEntry1D::kMaxDisp)];
+                                static_cast<int>(edge.disp) + StencilEntry1D::kMaxDispCap)];
                             if (!sop.active) continue;
                             const T* src = ux_s +
                                            static_cast<std::size_t>(edge.src_idx) *
@@ -1774,7 +1793,7 @@ inline void execute_sumfact_batch_3d(
                         for (std::uint32_t e = e_begin; e < e_end; ++e) {
                             const StencilEdge1D edge = graph.z_edges[e];
                             const SlotOp1D& sop = zsops[static_cast<std::size_t>(
-                                static_cast<int>(edge.disp) + StencilEntry1D::kMaxDisp)];
+                                static_cast<int>(edge.disp) + StencilEntry1D::kMaxDispCap)];
                             if (!sop.active) continue;
                             const T* src = uxy_s +
                                            static_cast<std::size_t>(edge.src_idx) *
@@ -1852,7 +1871,7 @@ inline void execute_self_box_2k_to_k_3d(
     SumFactScratch3D<T>& scratch) {
     if (matches.empty() || weight == 0.0) return;
 
-    constexpr std::size_t slot0 = static_cast<std::size_t>(StencilEntry1D::kMaxDisp);
+    const std::size_t slot0 = entry.slot_index(0);
     const StencilSVD1D& svd0 = entry.svd_R_2k_to_k[slot0];
     const double n0 = svd0.normf;
     if (!(n0 > 0.0)) return;
@@ -1921,7 +1940,7 @@ inline void execute_self_box_2k_to_2k_3d(
     SumFactScratch3D<T>& scratch) {
     if (matches.empty() || weight == 0.0) return;
 
-    constexpr std::size_t slot0 = static_cast<std::size_t>(StencilEntry1D::kMaxDisp);
+    const std::size_t slot0 = entry.slot_index(0);
     const StencilSVD1D& svd0 = entry.svd_R[slot0];
     const double n0 = svd0.normf;
     if (!(n0 > 0.0)) return;
@@ -2044,7 +2063,6 @@ inline void execute_self_box_2k_to_k_batch_3d(
         return;
     }
 
-    constexpr std::size_t slot0 = static_cast<std::size_t>(StencilEntry1D::kMaxDisp);
     const long twok = 2L * kk;
     const long kk3 = kk * kk * kk;
     const long flops_dense = twok * twok * twok * kk + twok * twok * kk * kk + twok * kk * kk * kk;
@@ -2061,6 +2079,7 @@ inline void execute_self_box_2k_to_k_batch_3d(
     active.reserve(terms.size());
     for (const SelfBoxTermSpec& sp : terms) {
         if (sp.weight == 0.0) continue;
+        const std::size_t slot0 = sp.entry->slot_index(0);
         const StencilSVD1D& svd0 = sp.entry->svd_R_2k_to_k[slot0];
         const double n0 = svd0.normf;
         if (!(n0 > 0.0)) continue;
@@ -2152,7 +2171,6 @@ inline void execute_self_box_2k_to_2k_batch_3d(
         return;
     }
 
-    constexpr std::size_t slot0 = static_cast<std::size_t>(StencilEntry1D::kMaxDisp);
     const long break_even = std::max(1L, static_cast<long>(0.65 * static_cast<double>(twok)));
     const long twok3 = twok * twok * twok;
 
@@ -2168,6 +2186,7 @@ inline void execute_self_box_2k_to_2k_batch_3d(
     active.reserve(terms.size());
     for (const SelfBoxTermSpec& sp : terms) {
         if (sp.weight == 0.0) continue;
+        const std::size_t slot0 = sp.entry->slot_index(0);
         const StencilSVD1D& svd0 = sp.entry->svd_R[slot0];
         const double n0 = svd0.normf;
         if (!(n0 > 0.0)) continue;
@@ -2529,14 +2548,15 @@ struct WindowedOrbitalExecContext {
                 double sum_sh1_ref_s = 0.0;
                 double sum_sh1_ref_d = 0.0;
 
-                double sum_sh2_s_T = 0.0;
-                double max_sh2_s_T = 0.0;
-                double sum_sh2_4b1 = 0.0;
-                double max_sh2_4b1 = 0.0;
-                double sum_sh2_s_leaf = 0.0;
-                double max_sh2_s_leaf = 0.0;
-                double sum_sh2_refine = 0.0;
-                double max_sh2_refine = 0.0;
+                int max_disp_lvl = 2;
+                std::array<double, StencilEntry1D::kMaxDispCap + 1> sum_sh_s_T{};
+                std::array<double, StencilEntry1D::kMaxDispCap + 1> max_sh_s_T{};
+                std::array<double, StencilEntry1D::kMaxDispCap + 1> sum_sh_4b1{};
+                std::array<double, StencilEntry1D::kMaxDispCap + 1> max_sh_4b1{};
+                std::array<double, StencilEntry1D::kMaxDispCap + 1> sum_sh_s_leaf{};
+                std::array<double, StencilEntry1D::kMaxDispCap + 1> max_sh_s_leaf{};
+                std::array<double, StencilEntry1D::kMaxDispCap + 1> sum_sh_refine{};
+                std::array<double, StencilEntry1D::kMaxDispCap + 1> max_sh_refine{};
 
                 const auto& rT = raw_T_terms[sj];
                 if (!rT.empty()) {
@@ -2565,6 +2585,7 @@ struct WindowedOrbitalExecContext {
                                     ActiveBaseTerm{rt.term_idx, rt.entry, rt.weight_scaled, bw_T});
                                 out_radii[sj].has_T_terms = true;
                                 out_radii[sj].m_max_T = std::max(out_radii[sj].m_max_T, bw_T);
+                                max_disp_lvl = std::max(max_disp_lvl, rt.entry->max_disp);
                                 const double op1 = aw * rt.entry->shell_l2_T[1];
                                 sum_sh1_s_T += op1;
                                 max_sh1_s_T = std::max(max_sh1_s_T, sqrt_nT * op1);
@@ -2578,10 +2599,11 @@ struct WindowedOrbitalExecContext {
                                 max_sh1_T_l1[1] = std::max(max_sh1_T_l1[1], sqrt_nT * op_f);
                                 max_sh1_T_l1[2] = std::max(max_sh1_T_l1[2], sqrt_nT * op_e);
                                 max_sh1_T_l1[3] = std::max(max_sh1_T_l1[3], sqrt_nT * op_c);
-                                if (rt.entry->m_max_T >= 2) {
-                                    const double op2 = aw * rt.entry->shell_max_T[2];
-                                    sum_sh2_s_T += op2;
-                                    max_sh2_s_T = std::max(max_sh2_s_T, sqrt_nT * op2);
+                                for (int sh = 2; sh <= rt.entry->m_max_T; ++sh) {
+                                    const std::size_t s = static_cast<std::size_t>(sh);
+                                    const double op_sh = aw * rt.entry->shell_max_T[s];
+                                    sum_sh_s_T[s] += op_sh;
+                                    max_sh_s_T[s] = std::max(max_sh_s_T[s], sqrt_nT * op_sh);
                                 }
                             }
                         }
@@ -2625,6 +2647,7 @@ struct WindowedOrbitalExecContext {
                         if (bw_4b1 >= 0 || bw_leaf >= 1 || bw_int >= 0) {
                             active_gamma_terms[sj].push_back(ActiveGammaTerm{
                                 rg.term_idx, rg.entry, rg.weight_scaled, bw_4b1, bw_leaf, bw_int});
+                            max_disp_lvl = std::max(max_disp_lvl, rg.entry->max_disp);
                             if (bw_4b1 >= 1) {
                                 const double op1_4b1 = aw * rg.entry->shell_l2_4b1[1];
                                 sum_sh1_4b1 += op1_4b1;
@@ -2644,18 +2667,19 @@ struct WindowedOrbitalExecContext {
                                     sum_sh1_ref_d += aw * rg.entry->shell_l2_4b2_wav[1];
                                 }
                             }
-                            if (rg.entry->m_max_ns >= 2) {
-                                const double op_4b1 = aw * rg.entry->shell_max_4b1[2];
-                                const double op_leaf = aw * rg.entry->shell_max_4b2_leaf[2];
+                            for (int sh = 2; sh <= rg.entry->m_max_ns; ++sh) {
+                                const std::size_t s = static_cast<std::size_t>(sh);
+                                const double op_4b1 = aw * rg.entry->shell_max_4b1[s];
+                                const double op_leaf = aw * rg.entry->shell_max_4b2_leaf[s];
                                 const double op_ref =
-                                    aw * std::max(rg.entry->shell_max_4b2_leaf[2],
-                                                  rg.entry->shell_max_4b2_wav[2]);
-                                sum_sh2_4b1 += op_4b1;
-                                max_sh2_4b1 = std::max(max_sh2_4b1, sqrt_nG * op_4b1);
-                                sum_sh2_s_leaf += op_leaf;
-                                max_sh2_s_leaf = std::max(max_sh2_s_leaf, sqrt_nG * op_leaf);
-                                sum_sh2_refine += op_ref;
-                                max_sh2_refine = std::max(max_sh2_refine, sqrt_nG * op_ref);
+                                    aw * std::max(rg.entry->shell_max_4b2_leaf[s],
+                                                  rg.entry->shell_max_4b2_wav[s]);
+                                sum_sh_4b1[s] += op_4b1;
+                                max_sh_4b1[s] = std::max(max_sh_4b1[s], sqrt_nG * op_4b1);
+                                sum_sh_s_leaf[s] += op_leaf;
+                                max_sh_s_leaf[s] = std::max(max_sh_s_leaf[s], sqrt_nG * op_leaf);
+                                sum_sh_refine[s] += op_ref;
+                                max_sh_refine[s] = std::max(max_sh_refine[s], sqrt_nG * op_ref);
                             }
                         }
                     }
@@ -2688,13 +2712,22 @@ struct WindowedOrbitalExecContext {
                     out_radii[sj].sh1_refine_tol = 0.02 * refine_tol_j;
 
                     const double sh2_tol = loc_tol_j / 14.14;
-                    const double eff_s_op = std::max(
-                        {1e-30, 2.5 * (sum_sh2_s_T + sum_sh2_s_leaf), max_sh2_s_T, max_sh2_s_leaf});
-                    const double eff_4b1_op = std::max({1e-30, sum_sh2_4b1, max_sh2_4b1});
-                    const double eff_ref_op = std::max({1e-30, sum_sh2_refine, max_sh2_refine});
-                    out_radii[sj].sh2_s_thresh = sh2_tol / eff_s_op;
-                    out_radii[sj].sh2_4b1_thresh = sh2_tol / eff_4b1_op;
-                    out_radii[sj].sh2_refine_thresh = sh2_tol / eff_ref_op;
+                    out_radii[sj].sh_s_thresh.fill(1e300);
+                    out_radii[sj].sh_4b1_thresh.fill(1e300);
+                    out_radii[sj].sh_refine_thresh.fill(1e300);
+                    for (int sh = 2; sh <= max_disp_lvl; ++sh) {
+                        const std::size_t s = static_cast<std::size_t>(sh);
+                        const double eff_s_op = std::max(
+                            {1e-30,
+                             2.5 * (sum_sh_s_T[s] + sum_sh_s_leaf[s]),
+                             max_sh_s_T[s],
+                             max_sh_s_leaf[s]});
+                        const double eff_4b1_op = std::max({1e-30, sum_sh_4b1[s], max_sh_4b1[s]});
+                        const double eff_ref_op = std::max({1e-30, sum_sh_refine[s], max_sh_refine[s]});
+                        out_radii[sj].sh_s_thresh[s] = sh2_tol / eff_s_op;
+                        out_radii[sj].sh_4b1_thresh[s] = sh2_tol / eff_4b1_op;
+                        out_radii[sj].sh_refine_thresh[s] = sh2_tol / eff_ref_op;
+                    }
                 }
             }
         };
@@ -2959,6 +2992,7 @@ struct WindowedOrbitalExecContext {
                     const double term_svd_tol_T = (svd_fac_T * loc_tol_j) / (sqrt_nT * bref);
 
                     prep_T.clear();
+                    int max_eff_bw_T = 0;
                     for (const ActiveBaseTerm& tr : t_list) {
                         const double aw = std::abs(tr.weight_scaled);
                         const int bw_T_b = dynamic_refine
@@ -2971,6 +3005,7 @@ struct WindowedOrbitalExecContext {
                         pt.tr = &tr;
                         pt.eff_bw = select_active_1d_slots(bw_T_b,
                                                            1,
+                                                           tr.entry->max_disp,
                                                            kk,
                                                            kk,
                                                            tr.entry->T,
@@ -2979,13 +3014,14 @@ struct WindowedOrbitalExecContext {
                                                            term_svd_tol_T,
                                                            pt.slot_ops);
                         if (pt.eff_bw >= 1) {
+                            max_eff_bw_T = std::max(max_eff_bw_T, pt.eff_bw);
                             prep_T.push_back(pt);
                         }
                     }
 
                     std::vector<FusedSumFactTerm> fused_T;
                     fused_T.reserve(prep_T.size());
-                    for (int m_bw = 1; m_bw <= StencilEntry1D::kMaxDisp; ++m_bw) {
+                    for (int m_bw = 1; m_bw <= max_eff_bw_T; ++m_bw) {
                         fused_T.clear();
                         for (const PreparedBaseTerm& pt : prep_T) {
                             if (pt.eff_bw == m_bw) {
@@ -3005,6 +3041,7 @@ struct WindowedOrbitalExecContext {
                                 execute_sumfact_batch_3d(graph_T,
                                                          kk,
                                                          kk,
+                                                         m_bw,
                                                          fused_T,
                                                          b_T_ptrs[bi],
                                                          tile_tptrs,
@@ -3210,6 +3247,7 @@ struct WindowedOrbitalExecContext {
 
                         prep_p1.clear();
                         bool any_self_p1 = false;
+                        int max_eff_bw_p1 = 0;
                         for (const ActiveGammaTerm& gr : g_list) {
                             if (gr.bw_4b1 < 0) continue;
                             const double aw = std::abs(gr.weight_scaled);
@@ -3223,6 +3261,7 @@ struct WindowedOrbitalExecContext {
                             pp.gr = &gr;
                             pp.eff_bw = select_active_1d_slots(bw_b,
                                                                0,
+                                                               gr.entry->max_disp,
                                                                twok,
                                                                kk,
                                                                gr.entry->R_2k_to_k,
@@ -3232,6 +3271,7 @@ struct WindowedOrbitalExecContext {
                                                                pp.slot_ops);
                             if (pp.eff_bw >= 0) {
                                 if (pp.eff_bw == 0) any_self_p1 = true;
+                                max_eff_bw_p1 = std::max(max_eff_bw_p1, pp.eff_bw);
                                 prep_p1.push_back(pp);
                             }
                         }
@@ -3260,7 +3300,7 @@ struct WindowedOrbitalExecContext {
 
                         std::vector<FusedSumFactTerm> fused_p1;
                         fused_p1.reserve(prep_p1.size());
-                        for (int m_bw = 1; m_bw <= StencilEntry1D::kMaxDisp; ++m_bw) {
+                        for (int m_bw = 1; m_bw <= max_eff_bw_p1; ++m_bw) {
                             fused_p1.clear();
                             for (const PreparedP1Term& pp : prep_p1) {
                                 if (pp.eff_bw == m_bw) {
@@ -3281,6 +3321,7 @@ struct WindowedOrbitalExecContext {
                                     execute_sumfact_batch_3d(graph_p1,
                                                              twok,
                                                              kk,
+                                                             m_bw,
                                                              fused_p1,
                                                              b_src_ptrs[bi],
                                                              tile_tptrs,
@@ -3299,32 +3340,53 @@ struct WindowedOrbitalExecContext {
             // -----------------------------------------------------------------
             if (!rad.has_4b2_int_terms && !rad.has_4b2_leaf_terms) continue;
 
-            constexpr int kDMax = StencilEntry1D::kMaxDisp;
-            constexpr int kSpan = StencilEntry1D::kNumDisp;
-            double eta_const_sh1 = 0.0;
-            std::array<double, kSpan * kSpan * kSpan> K_leaf_sh1{};
-            std::array<double, kSpan * kSpan * kSpan> K_leaf_sh2{};
-            std::array<double, kSpan * kSpan * kSpan> K_unsub_s{};
-            std::array<double, kSpan * kSpan * kSpan> K_wav{};
+            const int m_req_leaf = rad.has_4b2_leaf_terms ? rad.m_max_4b2_leaf : -1;
+            const int m_req_int = rad.has_4b2_int_terms ? rad.m_max_4b2_int : -1;
+            const int m_cand = std::max(m_req_leaf, m_req_int);
 
-            auto kidx = [](int dx, int dy, int dz) constexpr noexcept -> std::size_t {
+            constexpr int kFastDMax = 2;
+            constexpr int kFastSpan = 2 * kFastDMax + 1;
+            constexpr std::size_t kFastN =
+                static_cast<std::size_t>(kFastSpan * kFastSpan * kFastSpan);
+            const int kDMax = std::max(kFastDMax, m_cand);
+            const int kSpan = 2 * kDMax + 1;
+            const std::size_t kN = static_cast<std::size_t>(kSpan * kSpan * kSpan);
+
+            double eta_const_sh1 = 0.0;
+            std::array<double, 4 * kFastN> K_stack{};
+            std::vector<double> K_heap;
+            double* K_base = K_stack.data();
+            if (can_refine_level && m_cand > kFastDMax) {
+                K_heap.assign(4 * kN, 0.0);
+                K_base = K_heap.data();
+            }
+            double* const K_leaf_sh1 = K_base;
+            double* const K_leaf_sh2 = K_base + kN;
+            double* const K_unsub_s = K_base + 2 * kN;
+            double* const K_wav = K_base + 3 * kN;
+
+            auto kidx = [kDMax, kSpan](int dx, int dy, int dz) noexcept -> std::size_t {
                 return static_cast<std::size_t>(((dx + kDMax) * kSpan + (dy + kDMax)) * kSpan +
                                                 (dz + kDMax));
             };
 
-            const int m_req_leaf = rad.has_4b2_leaf_terms ? rad.m_max_4b2_leaf : -1;
-            const int m_req_int = rad.has_4b2_int_terms ? rad.m_max_4b2_int : -1;
-            const int m_cand = std::max(m_req_leaf, m_req_int);
             const bool mLeaf_h2_sh1_clamped =
                 dynamic_refine && (m_req_leaf >= 1) &&
                 !(st.max_coarse_leaf_above > rad.sh1_s_leaf_thresh);
             const double missing_sh1_s_bound =
                 mLeaf_h2_sh1_clamped ? std::min(st.max_coarse_leaf_above, rad.sh1_s_leaf_thresh) : 0.0;
-            const bool mLeaf_h2_clamped =
-                dynamic_refine && (m_req_leaf >= 2) &&
-                !(st.max_coarse_leaf_above > rad.sh2_s_thresh);
-            const double missing_sh2_s_bound =
-                mLeaf_h2_clamped ? std::min(st.max_coarse_leaf_above, rad.sh2_s_thresh) : 0.0;
+            std::array<bool, StencilEntry1D::kMaxDispCap + 1> mLeaf_h2_sh_clamped{};
+            std::array<double, StencilEntry1D::kMaxDispCap + 1> missing_sh_s_bound{};
+            const int h2_leaf_rad =
+                rad.h2_mLeaf(dynamic_refine, st.has_internal, st.max_coarse_leaf_above);
+            for (int sh = 2; sh <= m_req_leaf; ++sh) {
+                const std::size_t s = static_cast<std::size_t>(sh);
+                mLeaf_h2_sh_clamped[s] = dynamic_refine && (sh > h2_leaf_rad);
+                missing_sh_s_bound[s] =
+                    mLeaf_h2_sh_clamped[s]
+                        ? std::min(st.max_coarse_leaf_above, rad.sh_s_thresh[s])
+                        : 0.0;
+            }
             const bool use_packed_cand = (j <= windowed_halo_detail::kMaxPackedKeyLevel);
             const Translation cand_dom =
                 use_packed_cand ? (Translation(1) << j) : Translation(0);
@@ -3351,12 +3413,12 @@ struct WindowedOrbitalExecContext {
                                         K_wav[idx] += aw * gr.entry->opnorm_4b2_wav(dx, dy, dz);
                                     }
                                 } else {
-                                    if (gr.bw_leaf >= 2) {
+                                    if (sh <= gr.bw_leaf) {
                                         const double op_l = aw * gr.entry->opnorm_4b2_leaf(dx, dy, dz);
                                         K_leaf_sh2[idx] += op_l;
                                         K_unsub_s[idx] += op_l;
                                     }
-                                    if (gr.bw_int >= 2) {
+                                    if (sh <= gr.bw_int) {
                                         K_wav[idx] += aw * gr.entry->opnorm_4b2_wav(dx, dy, dz);
                                     }
                                 }
@@ -3368,7 +3430,7 @@ struct WindowedOrbitalExecContext {
 
             // Single-pass, 100% MPI-rank-invariant upper bound on `||\hat{d}^j_U||_F`:
             //   - Uses exact 27-box (`sh <= 1`) constant polynomial subtraction (`full_sh1_stencil`),
-            //     never invalidated by pruned shell-2 (`sh == 2`) `H2_Ghost` sources!
+            //     never invalidated by pruned outer-shell (`sh >= 2`) `H2_Ghost` sources!
             //   - Evaluates `find_windowed_source_packed` (`uint64_t`) at `j <= 20` with zero `Key<3>` allocs.
             auto candidate_exceeds_tol = [&](const Key<3>& u_key, T c0, double tol_loc) -> bool {
                 if (m_cand < 0) return false;
@@ -3434,12 +3496,13 @@ struct WindowedOrbitalExecContext {
                             } else {
                                 if (!in_dom) continue;
                                 if (se != nullptr && se->is_internal) {
-                                    if (m_req_int >= 2 || m_req_leaf >= 2) {
+                                    if (sh <= m_req_int || sh <= m_req_leaf) {
                                         ub_sh2 += K_unsub_s[idx] * se->s_normf +
                                                   K_wav[idx] * se->d_normf;
                                     }
-                                } else if (m_req_leaf >= 2) {
-                                    if (!mLeaf_h2_clamped) {
+                                } else if (sh <= m_req_leaf) {
+                                    const std::size_t s = static_cast<std::size_t>(sh);
+                                    if (!mLeaf_h2_sh_clamped[s]) {
                                         if (se != nullptr) {
                                             ub_sh2 += K_leaf_sh2[idx] * se->s_normf;
                                         }
@@ -3447,7 +3510,7 @@ struct WindowedOrbitalExecContext {
                                         if (se != nullptr && !se->is_virtual) {
                                             ub_sh2 += K_leaf_sh2[idx] * se->s_normf;
                                         } else {
-                                            ub_sh2 += K_leaf_sh2[idx] * missing_sh2_s_bound;
+                                            ub_sh2 += K_leaf_sh2[idx] * missing_sh_s_bound[s];
                                         }
                                     }
                                 }
@@ -3622,6 +3685,7 @@ struct WindowedOrbitalExecContext {
 
                         prep_int.clear();
                         bool any_self_int = false;
+                        int max_eff_bw_int = 0;
                         for (const ActiveGammaTerm& gr : g_list) {
                             if (gr.bw_int < 0) continue;
                             const double aw = std::abs(gr.weight_scaled);
@@ -3637,6 +3701,7 @@ struct WindowedOrbitalExecContext {
                             pi.gr = &gr;
                             pi.eff_bw = select_active_1d_slots(bw_int_b,
                                                                0,
+                                                               gr.entry->max_disp,
                                                                twok,
                                                                twok,
                                                                gr.entry->R,
@@ -3646,6 +3711,7 @@ struct WindowedOrbitalExecContext {
                                                                pi.slot_ops);
                             if (pi.eff_bw >= 0) {
                                 if (pi.eff_bw == 0) any_self_int = true;
+                                max_eff_bw_int = std::max(max_eff_bw_int, pi.eff_bw);
                                 prep_int.push_back(pi);
                             }
                         }
@@ -3674,7 +3740,7 @@ struct WindowedOrbitalExecContext {
 
                         std::vector<FusedSumFactTerm> fused_int;
                         fused_int.reserve(prep_int.size());
-                        for (int m_bw = 1; m_bw <= StencilEntry1D::kMaxDisp; ++m_bw) {
+                        for (int m_bw = 1; m_bw <= max_eff_bw_int; ++m_bw) {
                             fused_int.clear();
                             for (const PreparedP2IntTerm& pi : prep_int) {
                                 if (pi.eff_bw == m_bw) {
@@ -3696,6 +3762,7 @@ struct WindowedOrbitalExecContext {
                                     execute_sumfact_batch_3d(graph_p2_int,
                                                              twok,
                                                              twok,
+                                                             m_bw,
                                                              fused_int,
                                                              b_int_ptrs[bi],
                                                              tile_tptrs,
@@ -3746,6 +3813,7 @@ struct WindowedOrbitalExecContext {
                         const double term_svd_tol_leaf = (svd_fac_G * loc_tol_j) / (sqrt_nG * bref);
 
                         prep_leaf.clear();
+                        int max_eff_bw_leaf = 0;
                         for (const ActiveGammaTerm& gr : g_list) {
                             if (gr.bw_leaf < 1) continue;
                             const double aw = std::abs(gr.weight_scaled);
@@ -3761,6 +3829,7 @@ struct WindowedOrbitalExecContext {
                             pl.gr = &gr;
                             pl.eff_bw = select_active_1d_slots(bw_leaf_b,
                                                                1,
+                                                               gr.entry->max_disp,
                                                                kk,
                                                                twok,
                                                                gr.entry->R_k_to_2k,
@@ -3769,13 +3838,14 @@ struct WindowedOrbitalExecContext {
                                                                term_svd_tol_leaf,
                                                                pl.slot_ops);
                             if (pl.eff_bw >= 1) {
+                                max_eff_bw_leaf = std::max(max_eff_bw_leaf, pl.eff_bw);
                                 prep_leaf.push_back(pl);
                             }
                         }
 
                         std::vector<FusedSumFactTerm> fused_leaf;
                         fused_leaf.reserve(prep_leaf.size());
-                        for (int m_bw = 1; m_bw <= StencilEntry1D::kMaxDisp; ++m_bw) {
+                        for (int m_bw = 1; m_bw <= max_eff_bw_leaf; ++m_bw) {
                             fused_leaf.clear();
                             for (const PreparedP2LeafTerm& pl : prep_leaf) {
                                 if (pl.eff_bw == m_bw) {
@@ -3797,6 +3867,7 @@ struct WindowedOrbitalExecContext {
                                     execute_sumfact_batch_3d(graph_p2_leaf,
                                                              kk,
                                                              twok,
+                                                             m_bw,
                                                              fused_leaf,
                                                              b_leaf_ptrs[bi],
                                                              tile_tptrs,

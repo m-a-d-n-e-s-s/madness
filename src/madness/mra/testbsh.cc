@@ -145,7 +145,18 @@ int test_bsh(World& world) {
         
         // here we are testing bsh, not the initial projection
         //if ((opferr>ferr) and (opferr>FunctionDefaults<3>::get_thresh())) success++;
-        if (opferr>2*ferr) success++;
+        if (op.windowed_ns_enabled()) {
+            // Windowed NS produces a compressed/truncated-scale output tree rather than
+            // legacy's untruncated over-refined tree, so bound its error by the truncation-level
+            // error of projecting Qfunc() directly at the current FunctionDefaults<3>.
+            Function<T,3> qref = FunctionFactory<T,3>(world).functor(functorT(new Qfunc()));
+            qref.truncate();
+            const double qerr = qref.err(Qfunc());
+            if (world.rank() == 0) print("err in projected Qfunc", qerr);
+            if (opferr > std::max(2.0 * ferr, 2.0 * qerr)) success++;
+        } else {
+            if (opferr > 2 * ferr) success++;
+        }
 
         // //opf.truncate();
         // Function<T,3> opinvopf = opf*(mu*mu);

@@ -610,16 +610,16 @@ struct WindowedLevelRadii {
     double sh1_refine_d_op = 0.0;             ///< Level-`j` shell-1 wavelet-to-wavelet operator norm bound for `kHaloH1Refine`.
     double sh1_refine_tol = 0.0;              ///< Per-node wavelet output tolerance gating `kHaloH1Refine` / `near_internal_4b2` emission.
 
-    double sh2_s_thresh = 0.0;       ///< Per-node `||s||_F` threshold needed for shell-2 (`sh == 2`) scaling halo.
-    double sh2_4b1_thresh = 0.0;     ///< Per-node `||d_int||_F` threshold needed for shell-2 (`sh == 2`) Pass 4b-1 halo.
-    double sh2_refine_thresh = 0.0;  ///< Per-node `||(s, d)||_F` threshold needed for shell-2 (`sh == 2`) Pass 4b-2 refine halo.
+    std::array<double, StencilEntry1D::kMaxDispCap + 1> sh_s_thresh{};      ///< Per-node `||s||_F` threshold needed for outer shell `sh >= 2` scaling halo.
+    std::array<double, StencilEntry1D::kMaxDispCap + 1> sh_4b1_thresh{};    ///< Per-node `||d_int||_F` threshold needed for outer shell `sh >= 2` Pass 4b-1 halo.
+    std::array<double, StencilEntry1D::kMaxDispCap + 1> sh_refine_thresh{}; ///< Per-node `||s||_F + ||d||_F` threshold needed for outer shell `sh >= 2` Pass 4b-2 refine halo.
 
     int max_refine_cand_bw() const noexcept {
         return std::max(m_max_4b2_int, m_max_4b2_leaf);
     }
 
     /// Returns `{mT_inf, max_l1}` for Stage 4(a) `kHaloH1T` emission around real node `rn`,
-    /// where `mT_inf in {-1, 1, 2}` is the Chebyshev box radius and `max_l1 in {0, 1, 2, 3, 6}`
+    /// where `mT_inf in {-1, 1, ..., m_max_T}` is the Chebyshev box radius and `max_l1`
     /// bounds `|dx| + |dy| + |dz|` (pruning weak edge/corner neighbors when only faces exceed `sh1_T_tol`).
     template <typename ScalarT>
     std::pair<int, int> node_mT_and_l1(bool dyn_refine,
@@ -628,7 +628,11 @@ struct WindowedLevelRadii {
                                        double s_osc_norm2) const noexcept {
         if (!has_T_terms || m_max_T < 1) return {-1, 0};
         if (!dyn_refine) return {m_max_T, 3 * m_max_T};
-        if (m_max_T >= 2 && s_normf > sh2_s_thresh) return {m_max_T, 3 * m_max_T};
+        for (int sh = m_max_T; sh >= 2; --sh) {
+            if (s_normf > sh_s_thresh[static_cast<std::size_t>(sh)]) {
+                return {sh, 3 * sh};
+            }
+        }
 
         const double s_dc = std::sqrt(windowed_halo_detail::scalar_abs2(s000));
         const double s_osc = std::sqrt(std::max(0.0, s_osc_norm2));
@@ -649,7 +653,11 @@ struct WindowedLevelRadii {
     int node_m4b1(bool dyn_refine, int m1_lvl, double d_normf) const noexcept {
         if (m1_lvl < 0) return -1;
         if (!dyn_refine) return m1_lvl;
-        if (m1_lvl >= 2 && d_normf > sh2_4b1_thresh) return m1_lvl;
+        for (int sh = m1_lvl; sh >= 2; --sh) {
+            if (d_normf > sh_4b1_thresh[static_cast<std::size_t>(sh)]) {
+                return sh;
+            }
+        }
         if (m1_lvl >= 1 && d_normf > sh1_4b1_thresh) return 1;
         return 0;
     }
@@ -663,13 +671,18 @@ struct WindowedLevelRadii {
                      double d_normf) const noexcept {
         if (m2_lvl < 1) return -1;
         if (!dyn_refine) return m2_lvl;
+        for (int sh = m2_lvl; sh >= 2; --sh) {
+            if (s_normf + d_normf > sh_refine_thresh[static_cast<std::size_t>(sh)]) {
+                return sh;
+            }
+        }
         const double s_dc = std::sqrt(windowed_halo_detail::scalar_abs2(s000));
         const double s_osc = std::sqrt(std::max(0.0, s_osc_norm2));
         const double s_contrib =
             std::min(s_normf * sh1_refine_s_op,
                      s_dc * sh1_refine_const_op + s_osc * sh1_refine_osc_op);
         if (s_contrib + d_normf * sh1_refine_d_op > sh1_refine_tol) {
-            return m2_lvl;
+            return 1;
         }
         return -1;
     }
@@ -677,7 +690,9 @@ struct WindowedLevelRadii {
     int h2_mT(bool dyn_refine, double max_cl_above) const noexcept {
         if (!has_T_terms || m_max_T < 1) return -1;
         if (!dyn_refine) return m_max_T;
-        if (m_max_T >= 2 && max_cl_above > sh2_s_thresh) return m_max_T;
+        for (int sh = m_max_T; sh >= 2; --sh) {
+            if (max_cl_above > sh_s_thresh[static_cast<std::size_t>(sh)]) return sh;
+        }
         if (max_cl_above > sh1_s_T_thresh) return 1;
         return -1;
     }
@@ -685,7 +700,9 @@ struct WindowedLevelRadii {
     int h2_mLeaf(bool dyn_refine, bool has_int, double max_cl_above) const noexcept {
         if (!has_int || !has_4b2_leaf_terms || m_max_4b2_leaf < 1) return -1;
         if (!dyn_refine) return m_max_4b2_leaf;
-        if (m_max_4b2_leaf >= 2 && max_cl_above > sh2_s_thresh) return m_max_4b2_leaf;
+        for (int sh = m_max_4b2_leaf; sh >= 2; --sh) {
+            if (max_cl_above > sh_s_thresh[static_cast<std::size_t>(sh)]) return sh;
+        }
         if (max_cl_above > sh1_s_leaf_thresh) return 1;
         return -1;
     }
@@ -1840,7 +1857,10 @@ public:
 
                     if (ld.global_has_internal) {
                         const int m1 = rad.has_4b1_terms ? rad.m_max_4b1 : -1;
-                        const int m2 = (can_refine_j && rad.max_refine_cand_bw() >= 1) ? 1 : -1;
+                        const int max_ref_bw = rad.max_refine_cand_bw();
+                        const int m2 = (can_refine_j && max_ref_bw >= 1)
+                                           ? ((max_ref_bw <= 2) ? 1 : max_ref_bw)
+                                           : -1;
                         if (std::max(m1, m2) >= 1) {
                             for (const auto& rn : ld.owned_real) {
                                 if (!rn.is_internal) continue;
@@ -3584,8 +3604,10 @@ private:
 
                         if (ld.global_has_internal) {
                             const int m1 = rad.has_4b1_terms ? rad.m_max_4b1 : -1;
-                            const int m2 =
-                                (can_refine_j && rad.max_refine_cand_bw() >= 1) ? 1 : -1;
+                            const int max_ref_bw = rad.max_refine_cand_bw();
+                            const int m2 = (can_refine_j && max_ref_bw >= 1)
+                                               ? ((max_ref_bw <= 2) ? 1 : max_ref_bw)
+                                               : -1;
                             if (std::max(m1, m2) >= 1) {
                                 auto& out_near = my_near[sj];
                                 for (std::size_t ri = sl.begin; ri < sl.end; ++ri) {

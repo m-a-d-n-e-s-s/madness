@@ -125,97 +125,102 @@ struct StencilSVD1D {
 ///   - `R_k_to_2k[slot]`:  `( k, 2k)` scaling-input rows `0..k-1` of `R` (`s -> [s, d]`).
 ///   - `T[slot]`:          `( k,  k)` scaling-to-scaling transition (`s -> s`).
 struct StencilEntry1D {
-    static constexpr int kMaxDisp = 2;
-    static constexpr int kNumDisp = 2 * kMaxDisp + 1;
+    static constexpr int kMaxDispCap = 4;
+    static constexpr int kNumDisp = 2 * kMaxDispCap + 1;
 
     double gamma = 0.0;
     int k = 0;
+    int max_disp = 2;  ///< Runtime per-entry max displacement in `[2, kMaxDispCap]` (`2` for `k >= 6`, `4` for `k < 6`).
     int m_max_T = 1;   ///< Static upper half-bandwidth for base scaling T^{j_0}.
     int m_max_ns = 2;  ///< Static upper half-bandwidth for NS wavelet decoupling Gamma^j.
 
-    std::array<Tensor<double>, kNumDisp> R;
-    std::array<Tensor<double>, kNumDisp> R_2k_to_k;
-    std::array<Tensor<double>, kNumDisp> R_k_to_2k;
-    std::array<Tensor<double>, kNumDisp> T;
+    std::vector<Tensor<double>> R;
+    std::vector<Tensor<double>> R_2k_to_k;
+    std::vector<Tensor<double>> R_k_to_2k;
+    std::vector<Tensor<double>> T;
 
     // Direct ConvolutionData1D SVD approximations (`operator.h` strided-U / VT layout)
-    std::array<Tensor<double>, kNumDisp> RU;
-    std::array<Tensor<double>, kNumDisp> RVT;
-    std::array<Tensor<double>, kNumDisp> Rs;
-    std::array<double, kNumDisp> Rnorm{};
+    std::vector<Tensor<double>> RU;
+    std::vector<Tensor<double>> RVT;
+    std::vector<Tensor<double>> Rs;
+    std::vector<double> Rnorm;
 
-    std::array<Tensor<double>, kNumDisp> TU;
-    std::array<Tensor<double>, kNumDisp> TVT;
-    std::array<Tensor<double>, kNumDisp> Ts;
-    std::array<double, kNumDisp> Tnorm{};
+    std::vector<Tensor<double>> TU;
+    std::vector<Tensor<double>> TVT;
+    std::vector<Tensor<double>> Ts;
+    std::vector<double> Tnorm;
 
     // Rectangular / square 1D SVD decompositions with exact Frobenius tail norms
-    std::array<StencilSVD1D, kNumDisp> svd_R;
-    std::array<StencilSVD1D, kNumDisp> svd_R_2k_to_k;
-    std::array<StencilSVD1D, kNumDisp> svd_R_k_to_2k;
-    std::array<StencilSVD1D, kNumDisp> svd_T;
+    std::vector<StencilSVD1D> svd_R;
+    std::vector<StencilSVD1D> svd_R_2k_to_k;
+    std::vector<StencilSVD1D> svd_R_k_to_2k;
+    std::vector<StencilSVD1D> svd_T;
 
-    // Exact 1D sub-block Frobenius norms per displacement slot `disp + kMaxDisp`
-    std::array<double, kNumDisp> normf_T{};           ///< `||T||_F`
-    std::array<double, kNumDisp> normf_R_ss{};        ///< `||R[0..k, 0..k)||_F`
-    std::array<double, kNumDisp> normf_R_to_s{};      ///< `||R[0..2k, 0..k)||_F` (`R_2k_to_k`)
-    std::array<double, kNumDisp> normf_R_s_to_all{};  ///< `||R[0..k, 0..2k)||_F` (`R_k_to_2k`)
-    std::array<double, kNumDisp> normf_R_full{};      ///< `||R[0..2k, 0..2k)||_F` (`R`)
-    std::array<double, kNumDisp> normf_R_d_to_all{};  ///< `||R[k..2k, 0..2k)||_F`
-    std::array<double, kNumDisp> normf_R_ds{};        ///< `||R[k..2k, 0..k)||_F`
+    // Exact 1D sub-block Frobenius norms per displacement slot `disp + max_disp`
+    std::vector<double> normf_T;           ///< `||T||_F`
+    std::vector<double> normf_R_ss;        ///< `||R[0..k, 0..k)||_F`
+    std::vector<double> normf_R_to_s;      ///< `||R[0..2k, 0..k)||_F` (`R_2k_to_k`)
+    std::vector<double> normf_R_s_to_all;  ///< `||R[0..k, 0..2k)||_F` (`R_k_to_2k`)
+    std::vector<double> normf_R_full;      ///< `||R[0..2k, 0..2k)||_F` (`R`)
+    std::vector<double> normf_R_d_to_all;  ///< `||R[k..2k, 0..2k)||_F`
+    std::vector<double> normf_R_ds;        ///< `||R[k..2k, 0..k)||_F`
 
-    // Precomputed 3D shell norms (`sh = max({|dx|,|dy|,|dz|}) in {0, 1, 2}`):
+    // Precomputed 3D shell norms (`sh = max({|dx|,|dy|,|dz|}) in [0, max_disp]`):
     //   `shell_max_*[sh]` = max single-box 3D Frobenius norm in shell `sh`
     //   `shell_l2_*[sh]`  = sqrt(sum_{||d||_inf == sh} opnorm(d)^2) over entire shell `sh`
-    std::array<double, kMaxDisp + 1> shell_max_T{};
-    std::array<double, kMaxDisp + 1> shell_max_4b1{};
-    std::array<double, kMaxDisp + 1> shell_max_4b2_leaf{};
-    std::array<double, kMaxDisp + 1> shell_max_4b2_int{};
-    std::array<double, kMaxDisp + 1> shell_max_4b2_wav{};
+    std::array<double, kMaxDispCap + 1> shell_max_T{};
+    std::array<double, kMaxDispCap + 1> shell_max_4b1{};
+    std::array<double, kMaxDispCap + 1> shell_max_4b2_leaf{};
+    std::array<double, kMaxDispCap + 1> shell_max_4b2_int{};
+    std::array<double, kMaxDispCap + 1> shell_max_4b2_wav{};
 
-    std::array<double, kMaxDisp + 1> shell_l2_T{};
-    std::array<double, kMaxDisp + 1> shell_l2_4b1{};
-    std::array<double, kMaxDisp + 1> shell_l2_4b2_leaf{};
-    std::array<double, kMaxDisp + 1> shell_l2_4b2_int{};
-    std::array<double, kMaxDisp + 1> shell_l2_4b2_wav{};
+    std::array<double, kMaxDispCap + 1> shell_l2_T{};
+    std::array<double, kMaxDispCap + 1> shell_l2_4b1{};
+    std::array<double, kMaxDispCap + 1> shell_l2_4b2_leaf{};
+    std::array<double, kMaxDispCap + 1> shell_l2_4b2_int{};
+    std::array<double, kMaxDispCap + 1> shell_l2_4b2_wav{};
 
     /// Exact 3D wavelet-octant Frobenius norm `||Q^j (\sum_{|d| <= m_bw} R(d)^{\otimes 3} e_{000})||_F`
-    /// of a unit constant scaling field `e_{000}` summed over `[-m_bw, +m_bw]^3` (`m_bw in {0, 1, 2}`).
-    std::array<double, kMaxDisp + 1> const_wav_3d_norm{};
+    /// of a unit constant scaling field `e_{000}` summed over `[-m_bw, +m_bw]^3` (`m_bw in [0, max_disp]`).
+    std::array<double, kMaxDispCap + 1> const_wav_3d_norm{};
 
     /// Exact 3D Theorem-3.1 constant-field commutation remainder Frobenius norm
-    /// `||(\sum_{|d| <= m_bw} T(d)^{\otimes 3} - (M(\gamma)^T)^{\otimes 3}) e_{000}||_F` (`m_bw in {0, 1, 2}`).
-    std::array<double, kMaxDisp + 1> const_T_rem_3d_norm{};
+    /// `||(\sum_{|d| <= m_bw} T(d)^{\otimes 3} - (M(\gamma)^T)^{\otimes 3}) e_{000}||_F` (`m_bw in [0, max_disp]`).
+    std::array<double, kMaxDispCap + 1> const_T_rem_3d_norm{};
+
+    std::size_t slot_index(int disp) const noexcept {
+        return static_cast<std::size_t>(disp + max_disp);
+    }
 
     const Tensor<double>& mat_R(int disp) const noexcept {
-        return R[static_cast<std::size_t>(disp + kMaxDisp)];
+        return R[slot_index(disp)];
     }
 
     const Tensor<double>& mat_R_2k_to_k(int disp) const noexcept {
-        return R_2k_to_k[static_cast<std::size_t>(disp + kMaxDisp)];
+        return R_2k_to_k[slot_index(disp)];
     }
 
     const Tensor<double>& mat_R_k_to_2k(int disp) const noexcept {
-        return R_k_to_2k[static_cast<std::size_t>(disp + kMaxDisp)];
+        return R_k_to_2k[slot_index(disp)];
     }
 
     const Tensor<double>& mat_T(int disp) const noexcept {
-        return T[static_cast<std::size_t>(disp + kMaxDisp)];
+        return T[slot_index(disp)];
     }
 
     /// Exact 3D Frobenius norm of `T(dx) \otimes T(dy) \otimes T(dz)` (`s -> s`).
     double opnorm_T(int dx, int dy, int dz) const noexcept {
-        const std::size_t sx = static_cast<std::size_t>(dx + kMaxDisp);
-        const std::size_t sy = static_cast<std::size_t>(dy + kMaxDisp);
-        const std::size_t sz = static_cast<std::size_t>(dz + kMaxDisp);
+        const std::size_t sx = slot_index(dx);
+        const std::size_t sy = slot_index(dy);
+        const std::size_t sz = slot_index(dz);
         return normf_T[sx] * normf_T[sy] * normf_T[sz];
     }
 
     /// Exact 3D Frobenius norm of Pass 4b-1 block `(0, d_in) -> s_out` (7 wavelet octants to scaling).
     double opnorm_4b1(int dx, int dy, int dz) const noexcept {
-        const std::size_t sx = static_cast<std::size_t>(dx + kMaxDisp);
-        const std::size_t sy = static_cast<std::size_t>(dy + kMaxDisp);
-        const std::size_t sz = static_cast<std::size_t>(dz + kMaxDisp);
+        const std::size_t sx = slot_index(dx);
+        const std::size_t sy = slot_index(dy);
+        const std::size_t sz = slot_index(dz);
         const double p_to_s = normf_R_to_s[sx] * normf_R_to_s[sy] * normf_R_to_s[sz];
         const double p_ss = normf_R_ss[sx] * normf_R_ss[sy] * normf_R_ss[sz];
         return std::sqrt(std::max(0.0, p_to_s * p_to_s - p_ss * p_ss));
@@ -223,9 +228,9 @@ struct StencilEntry1D {
 
     /// Exact 3D Frobenius norm of Pass 4b-2 leaf block `(s_in, 0) -> d_out` (scaling to 7 wavelet octants).
     double opnorm_4b2_leaf(int dx, int dy, int dz) const noexcept {
-        const std::size_t sx = static_cast<std::size_t>(dx + kMaxDisp);
-        const std::size_t sy = static_cast<std::size_t>(dy + kMaxDisp);
-        const std::size_t sz = static_cast<std::size_t>(dz + kMaxDisp);
+        const std::size_t sx = slot_index(dx);
+        const std::size_t sy = slot_index(dy);
+        const std::size_t sz = slot_index(dz);
         const double p_s_all = normf_R_s_to_all[sx] * normf_R_s_to_all[sy] * normf_R_s_to_all[sz];
         const double p_ss = normf_R_ss[sx] * normf_R_ss[sy] * normf_R_ss[sz];
         return std::sqrt(std::max(0.0, p_s_all * p_s_all - p_ss * p_ss));
@@ -233,9 +238,9 @@ struct StencilEntry1D {
 
     /// Exact 3D Frobenius norm of Pass 4b-2 internal block `(s_in, d_in) -> d_out`.
     double opnorm_4b2_int(int dx, int dy, int dz) const noexcept {
-        const std::size_t sx = static_cast<std::size_t>(dx + kMaxDisp);
-        const std::size_t sy = static_cast<std::size_t>(dy + kMaxDisp);
-        const std::size_t sz = static_cast<std::size_t>(dz + kMaxDisp);
+        const std::size_t sx = slot_index(dx);
+        const std::size_t sy = slot_index(dy);
+        const std::size_t sz = slot_index(dz);
         const double p_full = normf_R_full[sx] * normf_R_full[sy] * normf_R_full[sz];
         const double p_to_s = normf_R_to_s[sx] * normf_R_to_s[sy] * normf_R_to_s[sz];
         return std::sqrt(std::max(0.0, p_full * p_full - p_to_s * p_to_s));
@@ -244,9 +249,9 @@ struct StencilEntry1D {
     /// Exact 3D Frobenius norm of pure wavelet-to-wavelet block `(0, d_in) -> d_out`
     /// across ALL 7 input wavelet octants and ALL 7 output wavelet octants.
     double opnorm_4b2_wav(int dx, int dy, int dz) const noexcept {
-        const std::size_t sx = static_cast<std::size_t>(dx + kMaxDisp);
-        const std::size_t sy = static_cast<std::size_t>(dy + kMaxDisp);
-        const std::size_t sz = static_cast<std::size_t>(dz + kMaxDisp);
+        const std::size_t sx = slot_index(dx);
+        const std::size_t sy = slot_index(dy);
+        const std::size_t sz = slot_index(dz);
         const double p_full = normf_R_full[sx] * normf_R_full[sy] * normf_R_full[sz];
         const double p_to_s = normf_R_to_s[sx] * normf_R_to_s[sy] * normf_R_to_s[sz];
         const double p_s_all = normf_R_s_to_all[sx] * normf_R_s_to_all[sy] * normf_R_s_to_all[sz];
@@ -255,7 +260,7 @@ struct StencilEntry1D {
         return std::sqrt(std::max(0.0, diff2));
     }
 
-    /// Dynamic half-bandwidth in `{-1, 1, 2}` for Stage 4(a) base scaling `T`
+    /// Dynamic half-bandwidth in `{-1, 1, ..., m_max_T}` for Stage 4(a) base scaling `T`
     /// (`>= 1` whenever active so Theorem 3.1 face/edge/corner halo commutation stays intact).
     int select_bw_T(double abs_weight,
                     double ref_s_source,
@@ -263,25 +268,29 @@ struct StencilEntry1D {
                     double tol_sh2) const noexcept {
         const double scale = abs_weight * ref_s_source;
         if (!(scale > 0.0)) return -1;
-        if (m_max_T >= 2 && scale * shell_max_T[2] > tol_sh2) return 2;
+        for (int sh = m_max_T; sh >= 2; --sh) {
+            if (scale * shell_max_T[static_cast<std::size_t>(sh)] > tol_sh2) return sh;
+        }
         if (scale * std::max(shell_l2_T[1], shell_l2_T[0]) > tol_nn) return 1;
         return -1;
     }
 
-    /// Dynamic half-bandwidth in `{-1, 0, 1, 2}` for Pass 4b-1 `(0, d_int) -> s_out`.
+    /// Dynamic half-bandwidth in `{-1, 0, 1, ..., m_max_ns}` for Pass 4b-1 `(0, d_int) -> s_out`.
     int select_bw_4b1(double abs_weight,
                       double ref_d_int,
                       double tol_nn,
                       double tol_sh2) const noexcept {
         const double scale = abs_weight * ref_d_int;
         if (!(scale > 0.0)) return -1;
-        if (m_max_ns >= 2 && scale * shell_max_4b1[2] > tol_sh2) return 2;
+        for (int sh = m_max_ns; sh >= 2; --sh) {
+            if (scale * shell_max_4b1[static_cast<std::size_t>(sh)] > tol_sh2) return sh;
+        }
         if (scale * shell_l2_4b1[1] > tol_nn) return 1;
         if (scale * shell_l2_4b1[0] > tol_nn) return 0;
         return -1;
     }
 
-    /// Dynamic half-bandwidth in `{-1, 1, 2}` for Pass 4b-2 leaf `(s, 0) -> d_out`.
+    /// Dynamic half-bandwidth in `{-1, 1, ..., m_max_ns}` for Pass 4b-2 leaf `(s, 0) -> d_out`.
     /// NEVER returns `0`: preserves Theorem 3.1 `[-1, 1]^3` neighbor polynomial cancellation!
     int select_bw_4b2_leaf(double abs_weight,
                            double ref_s_source,
@@ -289,25 +298,29 @@ struct StencilEntry1D {
                            double tol_sh2) const noexcept {
         const double scale = abs_weight * ref_s_source;
         if (!(scale > 0.0)) return -1;
-        if (m_max_ns >= 2 && scale * shell_max_4b2_leaf[2] > tol_sh2) return 2;
+        for (int sh = m_max_ns; sh >= 2; --sh) {
+            if (scale * shell_max_4b2_leaf[static_cast<std::size_t>(sh)] > tol_sh2) return sh;
+        }
         if (scale * std::max(shell_l2_4b2_leaf[1], shell_l2_4b2_leaf[0]) > tol_nn) return 1;
         return -1;
     }
 
-    /// Dynamic half-bandwidth in `{-1, 0, 1, 2}` for Pass 4b-2 pure wavelet `(0, d_int) -> d_out`.
+    /// Dynamic half-bandwidth in `{-1, 0, 1, ..., m_max_ns}` for Pass 4b-2 pure wavelet `(0, d_int) -> d_out`.
     int select_bw_4b2_wav(double abs_weight,
                           double ref_d_int,
                           double tol_nn,
                           double tol_sh2) const noexcept {
         const double scale = abs_weight * ref_d_int;
         if (!(scale > 0.0)) return -1;
-        if (m_max_ns >= 2 && scale * shell_max_4b2_wav[2] > tol_sh2) return 2;
+        for (int sh = m_max_ns; sh >= 2; --sh) {
+            if (scale * shell_max_4b2_wav[static_cast<std::size_t>(sh)] > tol_sh2) return sh;
+        }
         if (scale * shell_l2_4b2_wav[1] > tol_nn) return 1;
         if (scale * shell_l2_4b2_wav[0] > tol_nn) return 0;
         return -1;
     }
 
-    /// Dynamic half-bandwidth in `{-1, 0, 1, 2}` for Pass 4b-2 internal `(s, d) -> d_out`,
+    /// Dynamic half-bandwidth in `{-1, 0, 1, ..., m_max_ns}` for Pass 4b-2 internal `(s, d) -> d_out`,
     /// guaranteed `>= bw_leaf` so mixed internal+leaf neighborhoods share uniform cancellation radii.
     int select_bw_4b2_int(double abs_weight,
                           double ref_s_real,
@@ -317,18 +330,27 @@ struct StencilEntry1D {
                           int bw_leaf) const noexcept {
         int bw = bw_leaf;
         if (abs_weight > 0.0) {
-            const double sh2_max =
-                abs_weight * (shell_max_4b2_leaf[2] * ref_s_real + shell_max_4b2_wav[2] * ref_d_int);
-            const double sh1_l2 =
-                abs_weight * (shell_l2_4b2_leaf[1] * ref_s_real + shell_l2_4b2_wav[1] * ref_d_int);
-            const double sh0_l2 =
-                abs_weight * (shell_l2_4b2_leaf[0] * ref_s_real + shell_l2_4b2_wav[0] * ref_d_int);
-            if (m_max_ns >= 2 && sh2_max > tol_sh2) {
-                bw = std::max(bw, 2);
-            } else if (sh1_l2 > tol_nn) {
-                bw = std::max(bw, 1);
-            } else if (sh0_l2 > tol_nn) {
-                bw = std::max(bw, 0);
+            bool matched_outer = false;
+            for (int sh = m_max_ns; sh >= 2; --sh) {
+                const std::size_t s = static_cast<std::size_t>(sh);
+                const double sh_max =
+                    abs_weight * (shell_max_4b2_leaf[s] * ref_s_real + shell_max_4b2_wav[s] * ref_d_int);
+                if (sh_max > tol_sh2) {
+                    bw = std::max(bw, sh);
+                    matched_outer = true;
+                    break;
+                }
+            }
+            if (!matched_outer) {
+                const double sh1_l2 =
+                    abs_weight * (shell_l2_4b2_leaf[1] * ref_s_real + shell_l2_4b2_wav[1] * ref_d_int);
+                const double sh0_l2 =
+                    abs_weight * (shell_l2_4b2_leaf[0] * ref_s_real + shell_l2_4b2_wav[0] * ref_d_int);
+                if (sh1_l2 > tol_nn) {
+                    bw = std::max(bw, 1);
+                } else if (sh0_l2 > tol_nn) {
+                    bw = std::max(bw, 0);
+                }
             }
         }
         return bw;
@@ -384,6 +406,31 @@ inline StencilEntry1D build_stencil_entry_1d(int k, double gamma, double eps) {
     StencilEntry1D entry;
     entry.gamma = gamma;
     entry.k = k;
+    entry.max_disp = (k < 6) ? 4 : ((k == 6 && eps < 5e-8) ? 3 : 2);
+    const std::size_t n_slots = static_cast<std::size_t>(2 * entry.max_disp + 1);
+    entry.R.resize(n_slots);
+    entry.R_2k_to_k.resize(n_slots);
+    entry.R_k_to_2k.resize(n_slots);
+    entry.T.resize(n_slots);
+    entry.RU.resize(n_slots);
+    entry.RVT.resize(n_slots);
+    entry.Rs.resize(n_slots);
+    entry.Rnorm.assign(n_slots, 0.0);
+    entry.TU.resize(n_slots);
+    entry.TVT.resize(n_slots);
+    entry.Ts.resize(n_slots);
+    entry.Tnorm.assign(n_slots, 0.0);
+    entry.svd_R.resize(n_slots);
+    entry.svd_R_2k_to_k.resize(n_slots);
+    entry.svd_R_k_to_2k.resize(n_slots);
+    entry.svd_T.resize(n_slots);
+    entry.normf_T.assign(n_slots, 0.0);
+    entry.normf_R_ss.assign(n_slots, 0.0);
+    entry.normf_R_to_s.assign(n_slots, 0.0);
+    entry.normf_R_s_to_all.assign(n_slots, 0.0);
+    entry.normf_R_full.assign(n_slots, 0.0);
+    entry.normf_R_d_to_all.assign(n_slots, 0.0);
+    entry.normf_R_ds.assign(n_slots, 0.0);
 
     const long kk = static_cast<long>(k);
     const long twok = 2L * kk;
@@ -393,8 +440,8 @@ inline StencilEntry1D build_stencil_entry_1d(int k, double gamma, double eps) {
 
     auto gc = GaussianConvolution1DCache<double>::get(k, gamma, 0, LatticeRange());
 
-    for (int disp = -StencilEntry1D::kMaxDisp; disp <= StencilEntry1D::kMaxDisp; ++disp) {
-        const std::size_t slot = static_cast<std::size_t>(disp + StencilEntry1D::kMaxDisp);
+    for (int disp = -entry.max_disp; disp <= entry.max_disp; ++disp) {
+        const std::size_t slot = entry.slot_index(disp);
         const ConvolutionData1D<double>* ns = gc->nonstandard(0, static_cast<Translation>(disp));
 
         Tensor<double> R_mat(twok, twok);
@@ -440,16 +487,16 @@ inline StencilEntry1D build_stencil_entry_1d(int k, double gamma, double eps) {
         entry.T[slot] = std::move(T_mat);
     }
 
-    // Precompute exact 3D shell norms (`sh in {0, 1, 2}`) for all 5 NS operator blocks.
-    std::array<double, StencilEntry1D::kMaxDisp + 1> sum2_T{};
-    std::array<double, StencilEntry1D::kMaxDisp + 1> sum2_4b1{};
-    std::array<double, StencilEntry1D::kMaxDisp + 1> sum2_leaf{};
-    std::array<double, StencilEntry1D::kMaxDisp + 1> sum2_int{};
-    std::array<double, StencilEntry1D::kMaxDisp + 1> sum2_wav{};
+    // Precompute exact 3D shell norms (`sh in [0, entry.max_disp]`) for all 5 NS operator blocks.
+    std::array<double, StencilEntry1D::kMaxDispCap + 1> sum2_T{};
+    std::array<double, StencilEntry1D::kMaxDispCap + 1> sum2_4b1{};
+    std::array<double, StencilEntry1D::kMaxDispCap + 1> sum2_leaf{};
+    std::array<double, StencilEntry1D::kMaxDispCap + 1> sum2_int{};
+    std::array<double, StencilEntry1D::kMaxDispCap + 1> sum2_wav{};
 
-    for (int dx = -StencilEntry1D::kMaxDisp; dx <= StencilEntry1D::kMaxDisp; ++dx) {
-        for (int dy = -StencilEntry1D::kMaxDisp; dy <= StencilEntry1D::kMaxDisp; ++dy) {
-            for (int dz = -StencilEntry1D::kMaxDisp; dz <= StencilEntry1D::kMaxDisp; ++dz) {
+    for (int dx = -entry.max_disp; dx <= entry.max_disp; ++dx) {
+        for (int dy = -entry.max_disp; dy <= entry.max_disp; ++dy) {
+            for (int dz = -entry.max_disp; dz <= entry.max_disp; ++dz) {
                 const std::size_t sh = static_cast<std::size_t>(
                     std::max({std::abs(dx), std::abs(dy), std::abs(dz)}));
 
@@ -474,7 +521,7 @@ inline StencilEntry1D build_stencil_entry_1d(int k, double gamma, double eps) {
         }
     }
 
-    for (std::size_t sh = 0; sh <= static_cast<std::size_t>(StencilEntry1D::kMaxDisp); ++sh) {
+    for (std::size_t sh = 0; sh <= static_cast<std::size_t>(entry.max_disp); ++sh) {
         entry.shell_l2_T[sh] = std::sqrt(sum2_T[sh]);
         entry.shell_l2_4b1[sh] = std::sqrt(sum2_4b1[sh]);
         entry.shell_l2_4b2_leaf[sh] = std::sqrt(sum2_leaf[sh]);
@@ -483,16 +530,16 @@ inline StencilEntry1D build_stencil_entry_1d(int k, double gamma, double eps) {
     }
 
     // Precompute exact 3D wavelet-octant Frobenius norm of a unit constant scaling field `e_{000}`
-    // summed over `[-m_bw, +m_bw]^3` for `m_bw in {0, 1, 2}`:
+    // summed over `[-m_bw, +m_bw]^3` for `m_bw in [0, entry.max_disp]`:
     //   `v_1d[i_out] = \sum_{|disp| <= m_bw} R[disp](0, i_out)` (`i_out in [0, 2k)`),
     //   `||Q^j (v_1d^{\otimes 3})||_F = sqrt(max(0, (||v_1d||_2^2)^3 - (||v_1d[0..k)||_2^2)^3))`.
-    for (int m_bw = 0; m_bw <= StencilEntry1D::kMaxDisp; ++m_bw) {
+    for (int m_bw = 0; m_bw <= entry.max_disp; ++m_bw) {
         double s_sq = 0.0;
         double all_sq = 0.0;
         for (long i_out = 0; i_out < twok; ++i_out) {
             double v = 0.0;
             for (int disp = -m_bw; disp <= m_bw; ++disp) {
-                const std::size_t slot = static_cast<std::size_t>(disp + StencilEntry1D::kMaxDisp);
+                const std::size_t slot = entry.slot_index(disp);
                 v += entry.R[slot](0L, i_out);
             }
             const double v2 = v * v;
@@ -507,19 +554,18 @@ inline StencilEntry1D build_stencil_entry_1d(int k, double gamma, double eps) {
             std::sqrt(std::max(0.0, all_cube - s_cube));
     }
 
-    // Precompute exact 3D Theorem-3.1 constant scaling remainder norm for `m_bw in {0, 1, 2}`.
+    // Precompute exact 3D Theorem-3.1 constant scaling remainder norm for `m_bw in [0, entry.max_disp]`.
     {
         const LegendreMomentOp mop(k);
         const Tensor<double> mt_mat = mop.make_MT(gamma);
-        for (int m_bw = 0; m_bw <= StencilEntry1D::kMaxDisp; ++m_bw) {
+        for (int m_bw = 0; m_bw <= entry.max_disp; ++m_bw) {
             double t_sq = 0.0;
             double m_sq = 0.0;
             double tm_dot = 0.0;
             for (long i_out = 0; i_out < kk; ++i_out) {
                 double tv = 0.0;
                 for (int disp = -m_bw; disp <= m_bw; ++disp) {
-                    const std::size_t slot =
-                        static_cast<std::size_t>(disp + StencilEntry1D::kMaxDisp);
+                    const std::size_t slot = entry.slot_index(disp);
                     tv += entry.T[slot](0L, i_out);
                 }
                 const double mv = mt_mat(0L, i_out);
@@ -536,9 +582,23 @@ inline StencilEntry1D build_stencil_entry_1d(int k, double gamma, double eps) {
 
     // Static ceiling half-bandwidths (finer per-level decision made by `select_bw_*`).
     const double base_tol = 1e-4 * eps;
-    entry.m_max_T = (gamma >= 2.0 && entry.shell_l2_T[2] > base_tol) ? 2 : 1;
-    const double ns_sh2 = std::max(entry.shell_l2_4b1[2], entry.shell_l2_4b2_int[2]);
-    entry.m_max_ns = (ns_sh2 > base_tol) ? 2 : 1;
+    entry.m_max_T = 1;
+    if (gamma >= 2.0) {
+        for (int sh = entry.max_disp; sh >= 2; --sh) {
+            if (entry.shell_l2_T[static_cast<std::size_t>(sh)] > base_tol) {
+                entry.m_max_T = sh;
+                break;
+            }
+        }
+    }
+    entry.m_max_ns = 1;
+    for (int sh = entry.max_disp; sh >= 2; --sh) {
+        const std::size_t s = static_cast<std::size_t>(sh);
+        if (std::max(entry.shell_l2_4b1[s], entry.shell_l2_4b2_int[s]) > base_tol) {
+            entry.m_max_ns = sh;
+            break;
+        }
+    }
     return entry;
 }
 

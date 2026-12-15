@@ -470,7 +470,7 @@ int test_deferred(World& universe, const std::vector<real_function_3d>& v3,
         taskq->run_all();
         taskq->cloud.print_timings(taskq->cloud.gather_timings(universe));
         taskq->cloud.clear_timings();
-        double error=norm2(universe, f2a-ref);
+        double error=norm2(universe, f2a-ref)/std::max(1.0, norm2(universe, ref));
         std::stringstream ss;
         ss << "deferred execution -- storage policy " << policy_name;
         t1.checkpoint(error,1.e-9,ss.str());

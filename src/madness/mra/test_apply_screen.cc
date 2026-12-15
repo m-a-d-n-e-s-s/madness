@@ -269,6 +269,9 @@ int test_shell_loop(World& world) {
     set_defaults(k, thresh);
     typedef std::shared_ptr<FunctionFunctorInterface<double,D>> functorT;
     real_convolution_3d P = CoulombOperator(world, 1.e-4, thresh);
+    // test_apply_screen compares legacy screened vs. legacy unscreened apply;
+    // windowed-operator fallback to legacy screening is verified in test_windowed_convolution Gate 4g [D1].
+    P.enable_windowed_ns(false);
     real_function_3d g = project(world, functorT(new Gauss(1.5, Vector<double,D>(0.0))), thresh);
     Vector<double,D> centre(0.0);
     centre[0] = 6.0;
@@ -531,6 +534,9 @@ int main(int argc, char** argv) {
         const double thresh = 1.e-6;
         set_defaults(8, thresh);
         real_convolution_3d P = CoulombOperator(world, 1.e-4, thresh);
+        // test_apply_screen compares legacy screened vs. legacy unscreened apply;
+        // windowed-operator fallback to legacy screening is verified in test_windowed_convolution Gate 4g [D1].
+        P.enable_windowed_ns(false);
         operands o = make_operands(world, P, thresh);
         success += test_unbounded_screen(world, P, o);
         success += test_accuracy(world, P, o, thresh);
