@@ -33,8 +33,10 @@
 ///   - Gate 3: 22+ level all-electron point-nucleus Slater cusp oracle (Z = 20, 50)
 ///             at R_A = (0.5000004, 0.5, 0.5) next to x = 0.5, midplane dynamic
 ///             output refinement, BSH cross-checks, vector apply, and opt-in bridge.
-///   - Gate 4: Deterministic multi-rank parity checksums (--write-parity /
-///             --check-parity), MemoryMeasurer + WorldObject zero-leak check,
+///   - Gate 4: Deterministic checksums of the observables, printed on every run; comparing
+///             them between rank counts is a manual step that CTest does not run
+///             (--write-parity=FILE at 1 rank, then --check-parity=FILE at N ranks),
+///             MemoryMeasurer + WorldObject zero-leak check,
 ///             and runtime/node-count benchmark vs CoulombOperator / BSHOperator3D.
 
 #include <madness/mra/mra.h>
