@@ -46,8 +46,11 @@ if(BUILD_TESTING)
       test_anisotropic_reach.cc test_lbdeux.cc test_apply_screen.cc test_windowed_convolution.cc
       test_windowed_env.cc)
   add_unittests(mra "${MRA_TEST_SOURCES}" "MADmra;MADgtest" "unittests;short")
+  set(_wconv_parity_file "${CMAKE_CURRENT_BINARY_DIR}/test_windowed_convolution_parity.txt")
   set_tests_properties(madness/test/mra/test_windowed_convolution/run
-      PROPERTIES ENVIRONMENT "MAD_SMALL_TESTS=1")
+      PROPERTIES
+          ENVIRONMENT "MAD_SMALL_TESTS=1;MAD_WINDOWED_WRITE_PARITY=${_wconv_parity_file}"
+          FIXTURES_SETUP madness_windowed_convolution_parity)
   set(MRA_SEPOP_TEST_SOURCES testsuite.cc
       testper.cc)
   add_unittests(mra_sepop "${MRA_SEPOP_TEST_SOURCES}" "libtest_sepop;MADgtest" "unittests;short")
@@ -72,8 +75,15 @@ if(BUILD_TESTING)
   add_mpi_tests(mra test_apply_screen "2" "MADmra;MADgtest" "unittests;short")
   add_mpi_tests(mra test_windowed_env "2" "MADmra;MADgtest" "unittests;short")
   add_mpi_tests(mra test_windowed_convolution "2" "MADmra;MADgtest" "unittests;short")
-  set_tests_properties(madness/test/mra/test_windowed_convolution_mpi2/run
-      PROPERTIES ENVIRONMENT "MAD_SMALL_TESTS=1")
+  if(ENABLE_MPI AND MPIEXEC_EXECUTABLE)
+    set_tests_properties(madness/test/mra/test_windowed_convolution_mpi2/run
+        PROPERTIES
+            ENVIRONMENT "MAD_SMALL_TESTS=1;MAD_WINDOWED_CHECK_PARITY=${_wconv_parity_file}"
+            FIXTURES_REQUIRED madness_windowed_convolution_parity)
+  else()
+    set_tests_properties(madness/test/mra/test_windowed_convolution_mpi2/run
+        PROPERTIES ENVIRONMENT "MAD_SMALL_TESTS=1")
+  endif()
 
   # Test executables that are not run with unit tests ... consider these executables (unlike unit tests)
   if (NOT MADNESS_BUILD_LIBRARIES_ONLY)

@@ -33,9 +33,11 @@
 ///   - Gate 3: 22+ level all-electron point-nucleus Slater cusp oracle (Z = 20, 50)
 ///             at R_A = (0.5000004, 0.5, 0.5) next to x = 0.5, midplane dynamic
 ///             output refinement, BSH cross-checks, vector apply, and opt-in bridge.
-///   - Gate 4: Deterministic checksums of the observables, printed on every run; comparing
-///             them between rank counts is a manual step that CTest does not run
-///             (--write-parity=FILE at 1 rank, then --check-parity=FILE at N ranks),
+///   - Gate 4: Deterministic checksums of the observables, printed on every run and
+///             automatically verified between 1-rank and 2-rank runs via CTest fixture
+///             (MAD_WINDOWED_WRITE_PARITY / MAD_WINDOWED_CHECK_PARITY; explicit
+///             --write-parity=FILE / --check-parity=FILE CLI flags override env vars
+///             for manual comparison at arbitrary rank counts np = 4, 8, ...),
 ///             MemoryMeasurer + WorldObject zero-leak check,
 ///             and runtime/node-count benchmark vs CoulombOperator / BSHOperator3D.
 
@@ -54,6 +56,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -242,14 +245,29 @@ public:
     bool write_to_file(World& world, const std::string& path) const {
         int ok = 1;
         if (world.rank() == 0) {
-            std::ofstream out(path, std::ios::out | std::ios::trunc);
-            if (!out) {
-                ok = 0;
-            } else {
-                out << std::setprecision(17);
-                for (const auto& [k, v] : entries_) {
-                    out << k << " " << v << "\n";
+            const std::string tmp_path = path + ".tmp";
+            {
+                std::ofstream out(tmp_path, std::ios::out | std::ios::trunc);
+                if (!out) {
+                    ok = 0;
+                } else {
+                    out << std::setprecision(17);
+                    for (const auto& [k, v] : entries_) {
+                        out << k << " " << v << "\n";
+                    }
+                    out.flush();
+                    if (!out.good()) {
+                        ok = 0;
+                    }
                 }
+            }
+            if (ok == 1) {
+                if (std::rename(tmp_path.c_str(), path.c_str()) != 0) {
+                    std::remove(tmp_path.c_str());
+                    ok = 0;
+                }
+            } else {
+                std::remove(tmp_path.c_str());
             }
         }
         world.gop.broadcast(ok, 0);
@@ -286,7 +304,9 @@ public:
             }
             const double denom = std::max(1.0, std::abs(it->second));
             const double rel = std::abs(v - it->second) / denom;
-            max_rel_diff = std::max(max_rel_diff, rel);
+            if (!madness::is_finite(rel) || rel > max_rel_diff) {
+                max_rel_diff = rel;
+            }
             if (world.rank() == 0) {
                 std::cout << "    parity[" << k << "] cur=" << std::setprecision(16) << v
                           << " ref=" << it->second << " rel_diff=" << std::scientific
@@ -294,9 +314,15 @@ public:
             }
             ++matched;
         }
-        rep.check_true("All parity observables matched", matched == entries_.size(),
-                       "count=" + std::to_string(matched));
-        return rep.check_le("Max multi-rank parity discrepancy vs reference", max_rel_diff, tol);
+        const bool all_matched =
+            !entries_.empty() && (matched == entries_.size()) && (entries_.size() == ref.size());
+        rep.check_true("All parity observables matched", all_matched,
+                       "matched=" + std::to_string(matched) +
+                           " cur=" + std::to_string(entries_.size()) +
+                           " ref=" + std::to_string(ref.size()));
+        const bool within_tol =
+            rep.check_le("Max multi-rank parity discrepancy vs reference", max_rel_diff, tol);
+        return all_matched && within_tol;
     }
 
 private:
@@ -2656,6 +2682,12 @@ SuiteOptions parse_cli(int argc, char** argv) {
     if (std::getenv("MAD_SMALL_TESTS") != nullptr) {
         opts.small = true;
     }
+    if (const char* wp = std::getenv("MAD_WINDOWED_WRITE_PARITY"); wp != nullptr && wp[0] != '\0') {
+        opts.write_parity_path = wp;
+    }
+    if (const char* cp = std::getenv("MAD_WINDOWED_CHECK_PARITY"); cp != nullptr && cp[0] != '\0') {
+        opts.check_parity_path = cp;
+    }
 
     bool explicit_gate = false;
     for (int i = 1; i < argc; ++i) {
@@ -2695,7 +2727,22 @@ int main(int argc, char** argv) {
         madness::startup(world, argc, argv, false);
         world.gop.fence();
 
-        const SuiteOptions opts = parse_cli(argc, argv);
+        SuiteOptions opts = parse_cli(argc, argv);
+        int opt_flags[5] = {
+            opts.small ? 1 : 0,
+            opts.run_gate1 ? 1 : 0,
+            opts.run_gate2 ? 1 : 0,
+            opts.run_gate3 ? 1 : 0,
+            opts.run_gate4 ? 1 : 0,
+        };
+        world.gop.broadcast(opt_flags, 5, 0);
+        opts.small = (opt_flags[0] != 0);
+        opts.run_gate1 = (opt_flags[1] != 0);
+        opts.run_gate2 = (opt_flags[2] != 0);
+        opts.run_gate3 = (opt_flags[3] != 0);
+        opts.run_gate4 = (opt_flags[4] != 0);
+        world.gop.broadcast_serializable(opts.write_parity_path, 0);
+        world.gop.broadcast_serializable(opts.check_parity_path, 0);
         if (world.rank() == 0) {
             std::cout << "========================================================================\n"
                       << "MADNESS Windowed Non-Standard 3D Convolution — 4-Gate Adversarial Suite\n"
