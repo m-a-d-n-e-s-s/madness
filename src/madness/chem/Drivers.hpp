@@ -14,6 +14,7 @@
 #include <system_error>
 #include <vector>
 
+#include <madness/misc/info.h>
 #include <madness/chem/Applications.hpp>  // Interface for SCFApplication / ResponseApplication
 #include <madness/chem/SCFTargetAdapter.hpp>  // SCFTarget
 
@@ -117,6 +118,8 @@ public:
     std::filesystem::create_directories(topDir);
     all_ = nlohmann::json::object();
     for (const auto &kv : provenance_.items()) all_[kv.key()] = kv.value();
+    // The commit this binary was built from, recorded at build time.
+    all_["git_hash"] = madness::info::git_commit();
     all_["tasks"] = nlohmann::json::array();
 
     // One StepContext threaded through the whole chain: each driver reads what
