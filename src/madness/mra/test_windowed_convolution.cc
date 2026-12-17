@@ -50,6 +50,9 @@
 #if __has_include(<madness/mra/windowed_ns_halo.h>)
 #include <madness/mra/windowed_ns_halo.h>
 #endif
+#if __has_include(<madness/mra/windowed_ns_sumfact.h>)
+#include <madness/mra/windowed_ns_sumfact.h>
+#endif
 #include <madness/constants.h>
 
 #include <algorithm>
@@ -2275,26 +2278,47 @@ void run_gate4(World& world, const SuiteOptions& opts, GateReporter& rep, Parity
         rep.check_le("Gate 4e L=200 tm=0: rel ||Dx(BSH(rhs)) - Dx(u_exact)||_2",
                      rel_du_err, 5e-5);
 
-        // Gate 4f: Concurrent invocation of scalar & batched Windowed NS apply
-        //          from inside MADNESS tasks (`world.taskq.add`) — verifies
-        //          non-blocking execution on PaRSEC, Pthreads, and TBB.
+        // Gate 4f: Concurrent execution of prepared Windowed NS kernels from inside
+        //          MADNESS worker tasks (`world.taskq.add`) plus main-thread outer-task
+        //          batched `apply` — keeps 100% of `Function` / `FunctionFactory` /
+        //          `WorldObject` creation and destruction strictly on the main thread
+        //          while verifying non-blocking nested execution on PaRSEC, Pthreads,
+        //          and TBB (`ParsecRuntime::within_task`, `WindowedThreadSlotRegistry`,
+        //          `SumFactScratchLease`, and `windowed_for_each_outer_tasks_if_heavy`).
         if (world.size() == 1) {
             constexpr std::size_t n_nested = 8;
             WindowedSeparatedConvolution<double, 3> wbsh_op =
                 WindowedBSHOperator(world, mu, 1e-5);
+            const auto& wbsh_plan = wbsh_op.plan();
+            const auto& wbsh_stencil = wbsh_op.stencil_cache();
+            const auto& wbsh_opts = wbsh_op.options();
+            const double eff_thresh = rhs_tm0.thresh();
+            const double eff_refine_fac =
+                (wbsh_opts.dynamic_refine_factor > 0.0) ? wbsh_opts.dynamic_refine_factor : 1.0;
+
+            // Main-thread preparation and output Function allocation (zero WorldObject ops in tasks).
+            const bool rhs_was_compressed = madness::prepare_windowed_ns_input_3d(rhs_tm0, true);
             std::vector<Function<double, 3>> nested_out(n_nested);
-            std::vector<std::vector<Function<double, 3>>> nested_batch(n_nested);
+            for (std::size_t idx = 0; idx < n_nested; ++idx) {
+                nested_out[idx] = FunctionFactory<double, 3>(world)
+                                      .k(rhs_tm0.k())
+                                      .thresh(eff_thresh)
+                                      .truncate_mode(rhs_tm0.get_impl()->get_truncate_mode())
+                                      .pmap(rhs_tm0.get_pmap())
+                                      .empty();
+                nested_out[idx].get_impl()->get_coeffs().process_pending();
+            }
+
             auto nested_task = [&](std::size_t idx) -> bool {
-                if ((idx & 1u) == 0u) {
-                    nested_out[idx] = madness::apply(bsh_op, rhs_tm0, false);
-                } else {
-                    nested_batch[idx] = madness::apply(
-                        world,
-                        wbsh_op,
-                        std::vector<Function<double, 3>>{rhs_tm0, rhs_tm0},
-                        false);
-                    nested_out[idx] = nested_batch[idx][1];
-                }
+                madness::apply_windowed_ns_3d_prepared<double>(world,
+                                                               rhs_tm0,
+                                                               nested_out[idx],
+                                                               wbsh_plan,
+                                                               wbsh_stencil,
+                                                               eff_thresh,
+                                                               wbsh_opts.enable_dynamic_refinement,
+                                                               eff_refine_fac,
+                                                               wbsh_opts.eps_loc);
                 return true;
             };
             std::vector<madness::Future<bool>> futs;
@@ -2303,15 +2327,36 @@ void run_gate4(World& world, const SuiteOptions& opts, GateReporter& rep, Parity
                 futs.push_back(world.taskq.add(nested_task, idx));
             }
             world.gop.fence();
+            madness::restore_windowed_ns_input_3d(rhs_tm0, rhs_was_compressed, false, false);
+            for (std::size_t idx = 0; idx < n_nested; ++idx) {
+                (void)futs[idx].get();
+                if (nested_out[idx].get_impl()->get_tree_state() != madness::reconstructed) {
+                    nested_out[idx].reconstruct(false);
+                }
+            }
+            world.gop.fence();
+
             double max_nested_diff = 0.0;
             const double u_ref_norm = std::max(1e-16, u_single.norm2());
             for (std::size_t idx = 0; idx < n_nested; ++idx) {
-                (void)futs[idx].get();
                 const double diff = (nested_out[idx] - u_single).norm2() / u_ref_norm;
                 max_nested_diff = std::max(max_nested_diff, diff);
             }
-            rep.check_le("Gate 4f taskq-nested scalar & batch apply rel L2 diff",
+            rep.check_le("Gate 4f taskq-nested prepared apply rel L2 diff",
                          max_nested_diff, 1e-13);
+
+            // Production main-thread batched outer-task path (`windowed_for_each_outer_tasks_if_heavy`).
+            std::vector<Function<double, 3>> batch_in(n_nested, rhs_tm0);
+            std::vector<Function<double, 3>> batch_out =
+                madness::apply(world, wbsh_op, batch_in, false);
+            world.gop.fence();
+            double max_batch_diff = 0.0;
+            for (std::size_t idx = 0; idx < n_nested; ++idx) {
+                const double diff = (batch_out[idx] - u_single).norm2() / u_ref_norm;
+                max_batch_diff = std::max(max_batch_diff, diff);
+            }
+            rep.check_le("Gate 4f main-thread outer-task batch apply rel L2 diff",
+                         max_batch_diff, 1e-13);
         }
     }
 
