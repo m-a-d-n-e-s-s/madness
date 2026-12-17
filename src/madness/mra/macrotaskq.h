@@ -1181,13 +1181,16 @@ public:
     		print("Cloud storage policy:     ",taskq_ptr->cloud.get_storing_policy());
     	}
 
-        recordlistT inputrecords = taskq_ptr->cloud.store(world, argtuple);
+        // one list for all batches of this call, see MacroTaskInternal
+        const auto inputrecords =
+            std::make_shared<const recordlistT>(taskq_ptr->cloud.store(world, argtuple));
         // additionally store the inputs as owner-pinned cloud batches, if the task wants them
         if constexpr (has_store_batches_v<taskT, argtupleT>)
             task.store_batches(world, taskq_ptr->get_subworld(), taskq_ptr->cloud, argtuple,
                                taskq_ptr->get_nsubworld());
         resultT result = task.allocator(world, argtuple);
-        auto outputrecords =prepare_output_records(taskq_ptr->cloud, result);
+        const auto outputrecords =
+            std::make_shared<const recordlistT>(prepare_output_records(taskq_ptr->cloud, result));
 
         // create tasks and add them to the taskq
         MacroTaskBase::taskqT vtask;
@@ -1256,8 +1259,11 @@ private:
 
         typedef decay_tuple<typename taskT::argtupleT> argtupleT;   // removes const, &, etc
         typedef typename taskT::resultT resultT;
-        recordlistT inputrecords;
-        recordlistT outputrecords;
+        /// Shared by the batches of one call: the lists are the same for all of them and hold
+        /// a record per argument and result entry, so a copy per batch grows as the number of
+        /// batches times the vector length.
+        std::shared_ptr<const recordlistT> inputrecords;
+        std::shared_ptr<const recordlistT> outputrecords;
     public:
         taskT task;
     	std::string get_name() const {
@@ -1266,7 +1272,8 @@ private:
     	}
 
         MacroTaskInternal(const taskT &task, const std::pair<Batch,double> &batch_prio,
-                          const recordlistT &inputrecords, const recordlistT &outputrecords,
+                          const std::shared_ptr<const recordlistT> &inputrecords,
+                          const std::shared_ptr<const recordlistT> &outputrecords,
                           const long owner_slot = -1)
   	  : inputrecords(inputrecords), outputrecords(outputrecords), task(task) {
     		if constexpr (is_tuple<resultT>::value) {
@@ -1462,7 +1469,7 @@ private:
         	// inputs or issuing a prefetch would otherwise escape uninstrumented and be
         	// reported by the task backend with no task id and no what().
         	try {
-            const argtupleT argtuple = cloud.load<argtupleT>(subworld, inputrecords);
+            const argtupleT argtuple = cloud.load<argtupleT>(subworld, *inputrecords);
             argtupleT batched_argtuple = task.batch.copy_input_batch(argtuple);
 
             task.subworld_ptr=&subworld;
@@ -1571,7 +1578,7 @@ private:
             resultT result;
 
 			// save outputrecords, because they will be consumed by the cloud
-            auto outputrecords1 = this->outputrecords;
+            recordlistT outputrecords1 = *this->outputrecords;
 
             // turn an element of the tuple of pointers into an element of the tuple of WorldObjects
             auto doit = [&](auto& element) {
