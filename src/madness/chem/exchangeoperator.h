@@ -968,8 +968,9 @@ private:
         /// place tasks by their measured cost rather than by counting them
         bool cost_aware_ = true;
         /// (column batch offset, row batch offset) -> owning rank, filled by
-        /// prepare_owner_assignment and read by owner_hint
-        std::map<std::pair<long,long>,long> owner_map_;
+        /// prepare_owner_assignment and read by owner_hint. Shared, because the queue copies
+        /// the task into every batch: a map per copy grows as the square of the batch count.
+        std::shared_ptr<const std::map<std::pair<long,long>,long>> owner_map_;
         /// this process's rank in the universe, to recognise the batches it owns
         long universe_rank_ = 0;
         /// screen the Poisson apply by the multipliers' sizes in the destination box (applyscreen.h)
@@ -1248,8 +1249,9 @@ private:
         /// runs this over the same partition and gets the same map without communicating.
         void prepare_owner_assignment(const MacroTaskPartitioner::partitionT& partition,
                                       const long nsubworld) {
-            owner_map_.clear();
+            owner_map_.reset();
             if (not owner_pinned or nsubworld <= 0) return;
+            std::map<std::pair<long,long>,long> owner;
 
             if (not symmetric) {
                 // Both dimensions are indexed from the partition rather than from nresult, which is
@@ -1272,9 +1274,10 @@ private:
                     const long c = column_index[task_batch.input[0].begin];
                     const long r = row_index[task_batch.input[1].begin];
                     auto it = assignment.find({c, r});
-                    owner_map_[{task_batch.input[0].begin, task_batch.input[1].begin}] =
+                    owner[{task_batch.input[0].begin, task_batch.input[1].begin}] =
                             (it != assignment.end()) ? it->second : (c % nsubworld);
                 }
+                owner_map_ = std::make_shared<const std::map<std::pair<long,long>,long>>(std::move(owner));
                 // Cost-aware placement stays off here: its vector is indexed by exchange_sym_tri,
                 // which is meaningless for a rectangle, and a column-per-worker grid is already
                 // balanced. An empty vector is what stops the tiles recording into it.
@@ -1316,9 +1319,10 @@ private:
                 const long i = std::max(ic->second, jr->second);
                 const long j = std::min(ic->second, jr->second);
                 auto it = assignment.find({i, j});
-                owner_map_[{column_begin, row_begin}] =
+                owner[{column_begin, row_begin}] =
                         (it != assignment.end()) ? it->second : (i % nsubworld);
             }
+            owner_map_ = std::make_shared<const std::map<std::pair<long,long>,long>>(std::move(owner));
         }
 
         /// the record role carrying the bra, and the one carrying the vf over a *shared* split
@@ -1327,11 +1331,11 @@ private:
 
         /// \return the rank this task is pinned to, or -1 to leave the choice to the queue
         long owner_hint(const Batch& task_batch, const long nsubworld) const override {
-            if (not owner_pinned or nsubworld <= 0 or owner_map_.empty()) return -1;
+            if (not owner_pinned or nsubworld <= 0 or not owner_map_ or owner_map_->empty()) return -1;
             MADNESS_CHECK_THROW(task_batch.input.size() >= 2,
                                 "owner-pinned exchange expects two-dimensional task batches");
-            auto it = owner_map_.find({task_batch.input[0].begin, task_batch.input[1].begin});
-            return (it != owner_map_.end()) ? it->second : -1;
+            auto it = owner_map_->find({task_batch.input[0].begin, task_batch.input[1].begin});
+            return (it != owner_map_->end()) ? it->second : -1;
         }
 
 
