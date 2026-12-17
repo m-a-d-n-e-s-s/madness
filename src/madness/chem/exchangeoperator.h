@@ -1535,12 +1535,12 @@ private:
 
         /// The result entries this tile actually wrote.
 
-        /// operator() scatters into a full-width Kf and leaves everything else zero, so summing all
-        /// `nresult` entries would gaxpy mostly zeros -- a per-tile cost proportional to the whole
-        /// result vector. Every tile writes its column range; a symmetric off-diagonal tile also
-        /// writes its row range, reusing each intermediate for the transposed element, whereas an
-        /// asymmetric tile contributes to its column alone. A full-size or absent range falls back
-        /// to all of them.
+        /// operator() scatters into a full-width Kf and, when pinned, creates only the entries it
+        /// writes: creating or summing all `nresult` of them would be a per-tile cost proportional
+        /// to the whole result vector. Every tile writes its column range; a symmetric off-diagonal
+        /// tile also writes its row range, reusing each intermediate for the transposed element,
+        /// whereas an asymmetric tile contributes to its column alone. A full-size or absent range
+        /// falls back to all of them.
         ///
         /// The result must be a *set*: the caller gaxpys one entry per index, so a repeated index is
         /// added twice. The two ranges do overlap in the asymmetric case, coming from separate splits
@@ -1564,7 +1564,7 @@ private:
             return idx;
         }
 
-        /// sum one tile's result into this subworld's accumulator
+        /// sum one tile's result, as operator() returned it, into this subworld's accumulator
         void accumulate_locally(World& subworld, const vecfuncT& result_subworld) const {
             const long wid = long(subworld.id());
             if (not Kf_local_initialized_ or Kf_local_world_id_ != wid) {
@@ -1578,7 +1578,11 @@ private:
             vecfuncT rs_sub, kf_sub;
             rs_sub.reserve(touched.size());
             kf_sub.reserve(touched.size());
-            for (long i : touched) { rs_sub.push_back(result_subworld[i]); kf_sub.push_back(Kf_local_[i]); }
+            for (long i : touched) {
+                if (not result_subworld[i].is_initialized()) continue;
+                rs_sub.push_back(result_subworld[i]);
+                kf_sub.push_back(Kf_local_[i]);
+            }
             if (rs_sub.empty()) return;
             const TreeState op_state =
                     rs_sub[0].get_impl()->get_tensor_type() == TT_FULL ? compressed : reconstructed;
@@ -1653,7 +1657,15 @@ private:
             // queue leaves them in the universe and the task fetches what it needs
             MADNESS_CHECK_THROW(subworld_ptr != nullptr, "MacroTaskExchangeSimple: subworld_ptr is null");
             World& world = *subworld_ptr;
-            resultT Kf = zero_functions_compressed<T, NDIM>(world, nresult);
+            // A pinned task sums its own output and reads back only the entries it wrote, so
+            // only those are created. Otherwise the queue adds the whole vector into the
+            // universe result and needs every entry.
+            resultT Kf = owner_pinned ? resultT(nresult)
+                                      : zero_functions_compressed<T, NDIM>(world, nresult);
+            auto add_to_result = [&Kf](const long i, const Function<T, NDIM>& f) {
+                if (Kf[i].is_initialized()) Kf[i] += f;
+                else Kf[i] = f;
+            };
 
             bool diagonal_block = batch.input[0] == batch.input[1];
             auto& bra_range = batch.input[1];    // corresponds to vbra
@@ -1734,8 +1746,8 @@ private:
                 vecfuncT resultcolumn = compute_diagonal_batch_in_symmetric_matrix(world, ket_rows, *bra_work,
                                                                                    *vf_work);
 
-                for (int i = vf_range.begin; i < vf_range.end; ++i){
-                    Kf[i] += resultcolumn[i - vf_range.begin];}
+                for (int i = vf_range.begin; i < vf_range.end; ++i)
+                    add_to_result(i, resultcolumn[i - vf_range.begin]);
 
             } else if (symmetric and not diagonal_block) {
                 const vecfuncT ket_columns = owner_pinned ? ket_column_owned
@@ -1744,15 +1756,15 @@ private:
                                                                                             ket_columns,
                                                                                             *bra_work, *vf_work);
 
-                for (int i = bra_range.begin; i < bra_range.end; ++i){
-                    Kf[i] += resultcolumn[i - bra_range.begin];}
-                for (int i = vf_range.begin; i < vf_range.end; ++i){
-                    Kf[i] += resultrow[i - vf_range.begin];}
+                for (int i = bra_range.begin; i < bra_range.end; ++i)
+                    add_to_result(i, resultcolumn[i - bra_range.begin]);
+                for (int i = vf_range.begin; i < vf_range.end; ++i)
+                    add_to_result(i, resultrow[i - vf_range.begin]);
             } else {
                 vecfuncT resultcolumn = compute_batch_in_asymmetric_matrix(world, ket_rows,
                                                                            *bra_work, *vf_work);
                 for (int i = vf_range.begin; i < vf_range.end; ++i)
-                    Kf[i] += resultcolumn[i - vf_range.begin];
+                    add_to_result(i, resultcolumn[i - vf_range.begin]);
             }
 
             // this tile's cost, for the next call's placement. Keyed by its batch pair, so the

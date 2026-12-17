@@ -1061,7 +1061,8 @@ class MacroTask {
     static constexpr bool has_sym_pipeline_advance_v =
         madness::meta::is_detected_v<has_sym_pipeline_advance_t, Q, VecT>;
 
-    /// true if: task.accumulate_locally(subworld, result_subworld)
+    /// true if: task.accumulate_locally(subworld, result_batch), result_batch being what the
+    /// task's operator() returned for this batch
     template<typename Q, typename ResT>
     using has_accumulate_locally_t =
         decltype(std::declval<Q&>().accumulate_locally(
@@ -1488,6 +1489,16 @@ private:
 		    	std::snprintf(buffer,bufsize,"completed task %3ld after %6.1fs at time %6.1fs\n",element,cpu1-cpu0,wall_time());
         		print(std::string(buffer));
 
+                // A task that accumulates its own output keeps it in a subworld-local buffer and
+                // drains it once in finalize_stage2, instead of one subworld->universe gaxpy per
+                // batch. It is handed what its operator() returned and knows which entries it
+                // wrote, so no full-size result is allocated around them.
+                if (task.accumulates_own_output()) {
+                    if constexpr (has_accumulate_locally_v<taskT, resultT>)
+                        task.accumulate_locally(subworld, result_batch);
+                    return;
+                }
+
         		// move the result from the batch to the final result, all still in subworld
         		auto insert_batch = [&](auto& element1, auto& element2) {
             		typedef std::decay_t<decltype(element1)> decay_type;;
@@ -1504,16 +1515,9 @@ private:
 					insert_batch(result_subworld,result_batch);
 				}
 
-        		// Accumulate the batch result. A task that accumulates its own output keeps it in
-        		// a subworld-local buffer and drains it once in finalize_stage2, instead of one
-        		// subworld->universe gaxpy per batch.
-        		if (task.accumulates_own_output()) {
-        			if constexpr (has_accumulate_locally_v<taskT, resultT>)
-        				task.accumulate_locally(subworld, result_subworld);
-        		} else {
-        			resultT result_universe=get_output(subworld, cloud);       // lives in the universe
-        			accumulate_into_final_result<resultT>(subworld, result_universe, result_subworld, argtuple);
-        		}
+                // accumulate the batch result into the universe result
+                resultT result_universe=get_output(subworld, cloud);       // lives in the universe
+                accumulate_into_final_result<resultT>(subworld, result_universe, result_subworld, argtuple);
 
         	} catch (std::exception& e) {
         		// RSS at the moment of failure separates a memory fault (near the node ceiling,
