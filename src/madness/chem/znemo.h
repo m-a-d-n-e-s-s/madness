@@ -69,6 +69,9 @@ public:
         initialize<std::vector<double> >("guess_slater_scale",{1.0,2.0,4.0},"hcore guess in a field: exponents "
                 "of the s and p_{-sgn B} Slater functions per nucleus, in units of sqrt(2) Z (the field compresses "
                 "the atom along B: H at B = 100 decays as e^{-2.75 |z|})");
+        initialize<double>("landau_margin",0.05,"kernel energies near the Landau threshold are replaced by |B|/2 - "
+                "landau_margin (range along B 1/sqrt(2 landau_margin)); default: only those within 1e-3; larger: all "
+                "above |B|/2 - landau_margin (first iterations from a poor guess at strong field, then the default)");
     }
 
 	Nemo_complex_Parameters(World& world, const commandlineparser& parser) : Nemo_complex_Parameters() {
@@ -85,6 +88,7 @@ public:
 	std::string kernel() const {return get<std::string>("kernel");}
 	std::vector<int> guess_lz() const {return get<std::vector<int>>("guess_lz");}
 	std::vector<double> guess_slater_scale() const {return get<std::vector<double>>("guess_slater_scale");}
+	double landau_margin() const {return get<double>("landau_margin");}
 };
 
 

@@ -1122,12 +1122,16 @@ Znemo::compute_residuals(
     // tmp = -(T_k - E)^{-1} Vpsi
     // G(E) needs E < |B|/2, and its range along B grows as 1/sqrt(2(|B|/2 - E)) (and with it the memory: at
     // B = 10, E = B/2 - 1e-3 exceeded 45 GB). An energy bound by at least 1e-3 is used as it is; one closer to
-    // the threshold is no bound-state estimate (a guess) and is replaced by |B|/2 - 0.05 (decay length 3 bohr)
+    // the threshold is no bound-state estimate (a guess) and is replaced by |B|/2 - 0.05 (decay length 3 bohr).
+    // landau_margin (complex block) > 0.05 caps all kernel energies at |B|/2 - landau_margin: for the first
+    // iterations from a poor guess at strong field (|B| >~ 1000), followed by a run with the default
     const double bottom=mkernel->bottom();
+    const double margin=param.landau_margin();
+    const double cut=(margin>0.05) ? margin : 1.e-3;
     Tensor<double> E(eps.size());
-    for (int i=0; i<eps.size(); ++i) E(i)=(eps(i)<bottom-1.e-3) ? eps(i) : bottom-0.05;
-    if ((world.rank()==0) and (eps.size()>0) and (eps.max()>=bottom-1.e-3))
-    	print("kernel energies at the Landau threshold |B|/2 replaced by |B|/2 - 0.05:",eps,"->",E);
+    for (int i=0; i<eps.size(); ++i) E(i)=(eps(i)<bottom-cut) ? eps(i) : bottom-margin;
+    if ((world.rank()==0) and (eps.size()>0) and (eps.max()>=bottom-cut))
+    	print("kernel energies within",cut,"of the Landau threshold |B|/2 replaced by |B|/2 -",margin,":",eps,"->",E);
     for (int i=0; i<eps.size(); ++i) eps(i)=E(i);	// the update below starts from the energy used
     if ((world.rank()==0) and (print_info.print_convergence())) print("kernel energies",E);
     const std::vector<complex_function_3d> tmp=mkernel->apply(-1.0*Vpsi,E);
