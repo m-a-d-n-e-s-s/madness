@@ -26,8 +26,6 @@
 #include <madness/world/worldhashmap.h>
 #include <cmath>
 #include <mutex>
-#include <atomic>
-#include <cstdlib>
 
 namespace madness {
 namespace magnetic {
@@ -266,22 +264,6 @@ public:
         }
         const double_complex fac = this->get_ops()[0].getfac();
         if (fac != double_complex(1.0, 0.0)) result.scale(fac);
-        static const bool debug = std::getenv("MAD_PEIERLS_DEBUG") != nullptr;
-        if (debug) {
-            static std::atomic<int> count{0};
-            if (count++ < 40) {
-                const Tensor<double_complex> ref = this->apply2_lowdim_full(source, shift, c, tol).full_tensor();
-                const std::vector<Slice> s0(3, Slice(0, k - 1));
-                const ConvolutionData1D<double_complex>* m0 = modop(lo + wn * (lb + 0.5), 0.5 * wn, 0)->nonstandard(n, lma);
-                const ConvolutionData1D<double_complex>* p0 = plain->muops[0].ops[ma];
-                print("peierls blocks n", n, "lx", lma, "|R|", p0->Rnormf, "|T|", p0->Tnormf, "|dR|",
-                      m0->R.size() && p0->R.size() ? (m0->R - p0->R).normf() : -1.0, "|dT|",
-                      m0->T.size() && p0->T.size() ? (m0->T - p0->T).normf() : -1.0, "|mR|", m0->Rnormf, "|mT|", m0->Tnormf);
-                print("peierls debug n", n, "shift", shift.translation()[0], "lb", lb, "|c|", c.normf(), "|ref|",
-                      ref.normf(), "|res|", result.normf(), "|diff|", (ref - result).normf(), "|diff s0|",
-                      (copy(ref(s0)) - copy(result(s0))).normf());
-            }
-        }
         return GenTensor<double_complex>(result);
     }
 };

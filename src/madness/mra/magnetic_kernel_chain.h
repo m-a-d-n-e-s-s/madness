@@ -24,7 +24,6 @@
 
 #include <madness/mra/magnetic_kernel.h>
 #include <madness/mra/magnetic_peierls.h>
-#include <cstdlib>
 
 namespace madness {
 
@@ -118,20 +117,14 @@ public:
 
 private:
     complex_function_3d pconv_y(const complex_function_3d& a, const double var) const {
-        complex_function_3d r = magnetic::peierls_conv_1d(a, 0, var, 1, peierls_sign() * 0.5 * B_);
+        complex_function_3d r = magnetic::peierls_conv_1d(a, 0, var, 1, 0.5 * B_);
         trunc(r, 0.5 * B_);  // symmetric-gauge intermediate: phase scale B/2
         return r;
     }
     complex_function_3d pconv_xz(const complex_function_3d& a, const double var_x, const double var_z) const {
-        complex_function_3d r = magnetic::peierls_conv_2d(a, 1, var_x, var_z, 0, 0, -peierls_sign() * 0.5 * B_);
+        complex_function_3d r = magnetic::peierls_conv_2d(a, 1, var_x, var_z, 0, 0, -0.5 * B_);
         trunc(r, 0.5 * B_);
         return r;
-    }
-    /// sign convention of the modulated kernels relative to the phase conjugation (checked in pymadness;
-    /// env MAD_PEIERLS_SIGN overrides for tests)
-    static double peierls_sign() {
-        static const double s = [] { const char* e = std::getenv("MAD_PEIERLS_SIGN"); return e ? std::atof(e) : 1.0; }();
-        return s;
     }
 
     double thresh() const { return FunctionDefaults<3>::get_thresh(); }
