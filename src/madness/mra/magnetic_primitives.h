@@ -195,6 +195,13 @@ struct BilinearPhase {
     double tolfac = 0.1;                      ///< refine where the best degree-(k-1) fit of the phase misses
                                               ///  tolfac*truncate_tol relative to the box norm (10x tighter
                                               ///  costs ~1/3 refinement level at k = 10: uncritical)
+    int lowlevels = 0;                        ///< boxes with norm below normfac*truncate_tol are refined at most
+                                              ///  lowlevels levels below their input leaf (0: not at all)
+    double normfac = 1.0;                     ///< refine only boxes with norm > normfac*truncate_tol: an unrefined
+                                              ///  box adds an error below its norm, i.e. below the truncation
+                                              ///  tolerance (normfac = tolfac is the old policy; at strong field a
+                                              ///  far low-norm box with edge-concentrated content refines without
+                                              ///  end, since its norm stays in one child while truncate_tol halves)
     bool recursive = true;                    ///< one recursive sweep (single process) or passes
     double h1_floor = 0.01;                   ///< lower bound of the factor 1/(1 + (h1 w)^2): far from the gauge
                                               ///  origin w is unbounded and the factor would make the refinement
@@ -242,14 +249,16 @@ double phase_tol_factor(const double kappa, const double h1, const double floor,
 /// with theta varying by 2w over a box has error ~ w^k / (2^(k-1) k!)
 template <typename T, std::size_t NDIM>
 struct PolyErrorRefineOp {
-    double kappa = 0.0, tolfac = 0.1, h1 = 0.0, h1_floor = 0.01;
+    double kappa = 0.0, tolfac = 0.1, h1 = 0.0, h1_floor = 0.01, normfac = 0.1;
+    int lowlevels = 1000, level0 = -1;        ///< depth cap for low-norm boxes; level of the input leaf (set per leaf)
 
     bool operator()(const FunctionImpl<T, NDIM>* impl, const Key<NDIM>& key, const FunctionNode<T, NDIM>& node) const {
-        const double tol = (h1 > 0.0)
-            ? tolfac * impl->truncate_tol(impl->get_thresh(), key) * phase_tol_factor(kappa, h1, h1_floor, key)
-            : tolfac * impl->truncate_tol(impl->get_thresh(), key);
+        // truncate_tol, times the phase-aware factor for h1 > 0 (1 otherwise)
+        const double ttol = impl->truncate_tol(impl->get_thresh(), key) * phase_tol_factor(kappa, h1, h1_floor, key);
+        const double tol = tolfac * ttol;
         const double cnorm = node.coeff().normf();
         if (cnorm < tol) return false;
+        if (cnorm < normfac * ttol && (level0 < 0 || int(key.level()) - level0 >= lowlevels)) return false;
         const Tensor<double>& cell = FunctionDefaults<NDIM>::get_cell();
         const auto& width = FunctionDefaults<NDIM>::get_cell_width();
         const double h = std::pow(0.5, key.level());
@@ -269,7 +278,9 @@ struct PolyErrorRefineOp {
         for (int i = 1; i <= k; ++i) err *= w / i;
         return cnorm * err > tol;
     }
-    template <typename Archive> void serialize(Archive& ar) { ar & kappa & tolfac & h1 & h1_floor; }
+    template <typename Archive> void serialize(Archive& ar) {
+        ar & kappa & tolfac & h1 & h1_floor & normfac & lowlevels & level0;
+    }
 };
 
 /// values at the quadrature points times e^{i theta}
@@ -350,7 +361,11 @@ void refine_recursive(const Function<T, NDIM>& g, const opT& op, const bool recu
     std::vector<Key<NDIM>> leaves;
     for (auto it = impl->get_coeffs().begin(); it != impl->get_coeffs().end(); ++it)
         if (it->second.has_coeff() && !it->second.has_children()) leaves.push_back(it->first);
-    for (const auto& key : leaves) world.taskq.add(&refine_node_recursive<T, NDIM, opT>, &world, impl, op, key);
+    for (const auto& key : leaves) {
+        opT op1 = op;
+        if constexpr (requires { op1.level0; }) op1.level0 = int(key.level());
+        world.taskq.add(&refine_node_recursive<T, NDIM, opT>, &world, impl, op1, key);
+    }
     world.gop.fence();
 }
 
@@ -421,6 +436,7 @@ void refine_for_phase(const Function<double_complex, NDIM>& f, const BilinearPha
     MADNESS_CHECK_THROW(p.tolfac > 0.0, "refine_for_phase: tolfac must be positive");
     detail::PolyErrorRefineOp<double_complex, NDIM> rop;
     rop.kappa = p.kappa; rop.tolfac = p.tolfac; rop.h1 = p.h1; rop.h1_floor = p.h1_floor;
+    rop.normfac = p.normfac; rop.lowlevels = p.lowlevels;
     detail::refine_recursive(f, rop, p.recursive);
 }
 

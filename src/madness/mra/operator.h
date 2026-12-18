@@ -193,7 +193,7 @@ namespace madness {
         Timer timer_low_accumulate;
         Timer timer_stats_accumulate;
 
-    private:
+    protected:   // was private; derived operators (magnetic_peierls.h) use k, ops, getop
 
 
         mutable std::vector< ConvolutionND<Q,NDIM> > ops;   ///< ConvolutionND keeps data for 1 term, all dimensions, 1 displacement
@@ -232,7 +232,7 @@ namespace madness {
         const std::array<KernelRange, NDIM>& get_range() const { return range; }
         bool range_restricted() const { return std::any_of(range.begin(), range.end(), [](const auto& v) { return v.finite(); }); }
 
-    private:
+    protected:   // was private (see above)
 
         /// laziness for calling lists: which terms to apply
         struct ApplyTerms {

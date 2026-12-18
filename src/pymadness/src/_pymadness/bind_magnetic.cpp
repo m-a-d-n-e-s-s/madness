@@ -9,6 +9,7 @@
 #include <pybind11/stl.h>
 
 #include <madness/mra/magnetic_kernels.h>
+#include <madness/mra/magnetic_peierls.h>
 
 namespace py = pybind11;
 using namespace madness;
@@ -105,12 +106,28 @@ void bind_magnetic(py::module_& m) {
        "FunctionDefaults3D must be set");
     m.def("magnetic_kernel_names", &magnetic_kernel_names);
 
-    m.def("mul_bilinear_phase", [](const complex_function_3d& f, double kappa, double tolfac, bool recursive) {
+    m.def("mul_bilinear_phase", [](const complex_function_3d& f, double kappa, double tolfac, bool recursive,
+                                   double normfac, int lowlevels) {
         py::gil_scoped_release release;
         magnetic::BilinearPhase p(kappa);
-        p.tolfac = tolfac; p.recursive = recursive;
+        p.tolfac = tolfac; p.recursive = recursive; p.normfac = normfac; p.lowlevels = lowlevels;
         return magnetic::mul_bilinear_phase(f, p);
-    }, py::arg("f"), py::arg("kappa"), py::arg("tolfac") = 0.1, py::arg("recursive") = true,
+    }, py::arg("f"), py::arg("kappa"), py::arg("tolfac") = 0.1, py::arg("recursive") = true, py::arg("normfac") = 1.0, py::arg("lowlevels") = 0,
        "f e^{i kappa x0 x1} (axes 0, 1), the tree of f refined where the phase is not resolved;\n"
        "untruncated (magnetic_primitives.h)");
+    m.def("set_lowdim_defaults_from_3d", &magnetic::set_lowdim_defaults_from_3d);
+    m.def("gauss_conv_1d", [](const complex_function_3d& f, int axis, double var) {
+        py::gil_scoped_release release; return magnetic::gauss_conv_1d(f, axis, var); },
+        py::arg("f"), py::arg("axis"), py::arg("variance"));
+    m.def("gauss_conv_2d", [](const complex_function_3d& f, int first, double v0, double v1) {
+        py::gil_scoped_release release; return magnetic::gauss_conv_2d(f, first, v0, v1); },
+        py::arg("f"), py::arg("first"), py::arg("v0"), py::arg("v1"));
+    m.def("peierls_conv_1d", [](const complex_function_3d& f, int axis, double var, int sb, double kappa) {
+        py::gil_scoped_release release; return magnetic::peierls_conv_1d(f, axis, var, sb, kappa); },
+        py::arg("f"), py::arg("axis"), py::arg("variance"), py::arg("sb"), py::arg("kappa"),
+        "Gaussian along axis with the kernel g(D) e^{-i kappa x_sb D} (magnetic_peierls.h)");
+    m.def("peierls_conv_2d", [](const complex_function_3d& f, int first, double v0, double v1, int ma, int sb,
+                                double kappa) {
+        py::gil_scoped_release release; return magnetic::peierls_conv_2d(f, first, v0, v1, ma, sb, kappa); },
+        py::arg("f"), py::arg("first"), py::arg("v0"), py::arg("v1"), py::arg("ma"), py::arg("sb"), py::arg("kappa"));
 }

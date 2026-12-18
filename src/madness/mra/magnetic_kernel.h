@@ -57,6 +57,10 @@ struct MagneticKernelParameters : public QCCalculationParametersBase {
         initialize<double>("chain_phase_h1", 0.0, "chain: refine/truncate the phase-carrying intermediates with "
                            "tol/(1 + (chain_phase_h1 w)^2), w = half the phase variation over the box; 0: off");
         initialize<double>("chain_phase_h1_floor", 0.01, "chain: lower bound of the factor 1/(1 + (chain_phase_h1 w)^2)");
+        initialize<double>("phase_tolfac", 0.1, "phase refinement: fit error of the phase below phase_tolfac*truncate_tol");
+        initialize<bool>("chain_peierls", false, "chain_symmetric: phases folded into the convolutions (magnetic_peierls.h)");
+        initialize<int>("phase_lowlevels", 0, "phase refinement: boxes below phase_normfac*truncate_tol at most this many levels");
+        initialize<double>("phase_normfac", 1.0, "phase refinement: only boxes with norm above phase_normfac*truncate_tol");
         // fourier
         initialize<double>("fourier_qstep", 1.0, "y-wavenumber step");
         initialize<double>("fourier_qmax", 0.0, "y-wavenumber window |q| <= qmax");
@@ -147,6 +151,10 @@ struct MagneticKernelParameters : public QCCalculationParametersBase {
     double max_btau() const { return get<double>("max_btau"); }
     double chain_phase_h1() const { return get<double>("chain_phase_h1"); }
     double chain_phase_h1_floor() const { return get<double>("chain_phase_h1_floor"); }
+    double phase_tolfac() const { return get<double>("phase_tolfac"); }
+    double phase_normfac() const { return get<double>("phase_normfac"); }
+    int phase_lowlevels() const { return get<int>("phase_lowlevels"); }
+    bool chain_peierls() const { return get<bool>("chain_peierls"); }
     double fourier_qmax() const { return get<double>("fourier_qmax"); }
     double fourier_rcut() const { return get<double>("fourier_rcut"); }
     double fourier_rtaper() const { return get<double>("fourier_rtaper"); }

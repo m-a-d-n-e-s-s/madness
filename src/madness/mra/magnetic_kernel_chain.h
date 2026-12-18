@@ -23,6 +23,8 @@
 #define MADNESS_MRA_MAGNETIC_KERNEL_CHAIN_H__INCLUDED
 
 #include <madness/mra/magnetic_kernel.h>
+#include <madness/mra/magnetic_peierls.h>
+#include <cstdlib>
 
 namespace madness {
 
@@ -39,6 +41,9 @@ public:
         // (inner chain, Landau gauge: phase scale kappa = B); the symmetric-gauge result with kappa = B/2
         phase_.h1 = p_.chain_phase_h1();
         phase_.h1_floor = p_.chain_phase_h1_floor();
+        phase_.tolfac = p_.phase_tolfac();
+        phase_.normfac = p_.phase_normfac();
+        phase_.lowlevels = p_.phase_lowlevels();
     }
 
     bool absorbs_paramagnetic() const override { return true; }
@@ -54,8 +59,10 @@ public:
         const complex_function_3d a = mapdim(f, swap_xy);
 
         const bool sym = gauge_ == MagneticGauge::symmetric;
+        // Peierls: the chain in the symmetric gauge, every phase folded into its convolution (no outer phases)
+        const bool peierls = sym && p_.chain_peierls();
         complex_function_3d out0 = quad.tmin * a;
-        complex_function_3d S = sym ? mulphase(a, 0.5 * B) : a;
+        complex_function_3d S = (sym && !peierls) ? mulphase(a, 0.5 * B) : a;
         complex_function_3d out;
         double tprev = 0.0;
         for (const auto& nd : quad.nodes) {
@@ -64,13 +71,14 @@ public:
             const double w = std::exp(nd.log_dw + (E - bottom()) * t);
             // full chain up to t_lll, then the free z motion only (the z heat kernel over t - tm)
             const double tm = std::min(std::max(tprev, t_lll_), t);
-            if (tm > tprev) S = inner_chain(S, tm - tprev, true);
+            if (tm > tprev) S = peierls ? inner_chain_peierls(S, tm - tprev, true) : inner_chain(S, tm - tprev, true);
             if (t > tm) S = conv_z(S, t - tm);
             accumulate(out, S, w);
             tprev = t;
         }
-        trunc(out, B);
-        complex_function_3d result = sym ? out0 + mulphase(out, -0.5 * B) : out0 + out;
+        // Peierls: out and result are in the symmetric gauge (phase scale B/2); phase chain: out in the Landau gauge
+        trunc(out, peierls ? 0.5 * B : B);
+        complex_function_3d result = (sym && !peierls) ? out0 + mulphase(out, -0.5 * B) : out0 + out;
         trunc(result, sym ? 0.5 * B : B);
         return mapdim(result, swap_xy);
     }
@@ -92,7 +100,40 @@ public:
         return f;
     }
 
+    /// e^{-tau T} a in the symmetric gauge (internal order), the phases folded into the convolutions:
+    /// e^{-iBxy/2} G_y e^{+iBxy/2} = C_y(B/2), e^{+iBxy/2} G_xz e^{-iBxy/2} = C_x(-B/2), C_a(kappa) with the kernel
+    /// g(D) e^{-i kappa x_b D}; rescale as inner_chain
+    complex_function_3d inner_chain_peierls(const complex_function_3d& a, const double tau, const bool rescale) const {
+        const double B = B_;
+        const long nstep = std::max(1L, long(std::ceil(std::abs(B) * tau / p_.max_btau() - 1e-12)));
+        const auto [A, S] = magnetic::splitting_coefficients(B, tau / nstep);
+        complex_function_3d f = pconv_y(a, 2 * A);
+        for (long istep = 0; istep < nstep; ++istep) {
+            f = pconv_xz(f, 2 * S, tau / nstep);
+            f = pconv_y(f, istep == nstep - 1 ? 2 * A : 4 * A);
+            if (rescale) f.scale(std::exp(0.5 * std::abs(B) * tau / nstep));
+        }
+        return f;
+    }
+
 private:
+    complex_function_3d pconv_y(const complex_function_3d& a, const double var) const {
+        complex_function_3d r = magnetic::peierls_conv_1d(a, 0, var, 1, peierls_sign() * 0.5 * B_);
+        trunc(r, 0.5 * B_);  // symmetric-gauge intermediate: phase scale B/2
+        return r;
+    }
+    complex_function_3d pconv_xz(const complex_function_3d& a, const double var_x, const double var_z) const {
+        complex_function_3d r = magnetic::peierls_conv_2d(a, 1, var_x, var_z, 0, 0, -peierls_sign() * 0.5 * B_);
+        trunc(r, 0.5 * B_);
+        return r;
+    }
+    /// sign convention of the modulated kernels relative to the phase conjugation (checked in pymadness;
+    /// env MAD_PEIERLS_SIGN overrides for tests)
+    static double peierls_sign() {
+        static const double s = [] { const char* e = std::getenv("MAD_PEIERLS_SIGN"); return e ? std::atof(e) : 1.0; }();
+        return s;
+    }
+
     double thresh() const { return FunctionDefaults<3>::get_thresh(); }
 
     /// truncate at thresh; chain_phase_h1 > 0: per box tol/(1 + (h1 w)^2), w half the variation of kappa x y

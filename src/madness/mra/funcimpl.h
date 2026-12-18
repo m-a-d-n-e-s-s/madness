@@ -5445,8 +5445,15 @@ template<size_t NDIM>
                                 const TensorArgs& apply_targs) {
 
             coeffT result;
-            if constexpr (OPDIM<NDIM) result= op->apply2_lowdim(args.key, args.d, coeff,
-                    args.tol/args.fac/args.cnorm, args.tol/args.fac);
+            if constexpr (OPDIM<NDIM) {
+                // an operator whose blocks depend on the spectator box (magnetic_peierls.h) takes the destination key
+                if constexpr (requires { op->apply2_lowdim_dest(args.dest, args.key, args.d, coeff, 0.0, 0.0); })
+                    result = op->apply2_lowdim_dest(args.dest, args.key, args.d, coeff,
+                            args.tol/args.fac/args.cnorm, args.tol/args.fac);
+                else
+                    result = op->apply2_lowdim(args.key, args.d, coeff,
+                            args.tol/args.fac/args.cnorm, args.tol/args.fac);
+            }
             if constexpr (OPDIM==NDIM) result = op->apply2(args.key, args.d, coeff,
                     args.tol/args.fac/args.cnorm, args.tol/args.fac);
 
