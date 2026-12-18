@@ -130,7 +130,7 @@ struct StencilEntry1D {
 
     double gamma = 0.0;
     int k = 0;
-    int max_disp = 2;  ///< Runtime per-entry max displacement in `[2, kMaxDispCap]` (`2` for `k >= 6`, `4` for `k < 6`).
+    int max_disp = 2;  ///< Runtime per-entry max displacement in `[2, kMaxDispCap]` (`4` for `k < 6`, `3` for `k = 6, 7`, `2` for `k >= 8`).
     int m_max_T = 1;   ///< Static upper half-bandwidth for base scaling T^{j_0}.
     int m_max_ns = 2;  ///< Static upper half-bandwidth for NS wavelet decoupling Gamma^j.
 
@@ -406,7 +406,12 @@ inline StencilEntry1D build_stencil_entry_1d(int k, double gamma, double eps) {
     StencilEntry1D entry;
     entry.gamma = gamma;
     entry.k = k;
-    entry.max_disp = (k < 6) ? 4 : ((k == 6 && eps < 5e-8) ? 3 : 2);
+    // Reach 2 is enough only from k = 8. At k = 6 and 7 the blocks at |d| = 3 of the diffuse terms of a
+    // long-range kernel are not negligible at any precision: a Coulomb apply to a Gaussian of exponent 30
+    // in a cell of width 40 has an L2 error of 2e-4 (k = 6) and 2e-5 (k = 7) at thresh 1e-6 with reach 2,
+    // and the truncation-level 6e-6 and 4e-6 with reach 3. Reach 4 changes nothing there.
+    (void)eps;
+    entry.max_disp = (k < 6) ? 4 : ((k < 8) ? 3 : 2);
     const std::size_t n_slots = static_cast<std::size_t>(2 * entry.max_disp + 1);
     entry.R.resize(n_slots);
     entry.R_2k_to_k.resize(n_slots);

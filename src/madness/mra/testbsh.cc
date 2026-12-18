@@ -78,17 +78,43 @@ double q(double r) {
 }
 
 
-/// the result of the convolution
+/// the mu of the operator; q() is the result for mu = 1
+double qmu = 1.0;
+
+/// the exponent of the Gaussian that the operator is applied to
+double qexpnt = 100.0;
+
+/// the integral of the Gaussian that the operator is applied to
+double qcharge = 1.0;
+
+/// the result of the convolution: with x' = mu x the operator has mu = 1 and the Gaussian
+/// the exponent a/mu^2, so that (G_mu * g_a)(r) = mu q_{a/mu^2}(mu r); for mu = 0 it is
+/// the Coulomb potential of the Gaussian over 4 pi
 struct Qfunc : public FunctionFunctorInterface<double,3> {
     double operator()(const Vector<double,3>& x) const {
         double r = sqrt(x[0]*x[0] + x[1]*x[1] + x[2]*x[2]);
-        return q(r);
+        if (qmu == 0.0) {
+            const double s = sqrt(qexpnt);
+            const double v = (r < 1e-8) ? 2.0*s/sqrt(constants::pi) : erf(s*r)/r;
+            return qcharge * v / (4.0*constants::pi);
+        }
+        return qcharge * qmu * q(qmu * r);
     }
 };
 
+/// \param L the cell is [-L,L]^3
+/// \param expnt the exponent of the Gaussian that the operator is applied to
+/// \param thresh the precision of the functions
+/// \param opthresh the precision of the operator
+/// \param mu the mu of the operator; 0 is the Coulomb operator over 4 pi
+/// \param charge the integral of the Gaussian
+/// \param windowed if true the operator takes the windowed path whatever the environment says
 template <typename T>
-int test_bsh(World& world) {
-    double mu = 1.0;
+int test_bsh(World& world, const double L, const double expnt, const double thresh, const double opthresh,
+             int kmin, int kmax, const bool windowed, const double mu = 1.0,
+             const double charge = 1.0) {
+    qmu = mu;
+    qcharge = charge;
     std::vector<long> npt(3,201l);
     typedef Vector<double,3> coordT;
     typedef std::shared_ptr< FunctionFunctorInterface<T,3> > functorT;
@@ -96,17 +122,16 @@ int test_bsh(World& world) {
     int success=0;
     if (world.rank() == 0)
         print("Test BSH operation, type =",
-              archive::get_type_name<T>(),", ndim =",3);
+              archive::get_type_name<T>(),", ndim =",3,", L =",L,", exponent =",expnt,
+              ", thresh =",thresh,", operator precision =",opthresh,", mu =",mu,", charge =",charge,
+              ", windowed =",windowed);
 
-    FunctionDefaults<3>::set_cubic_cell(-100,100);
-    FunctionDefaults<3>::set_thresh(1e-6);
+    FunctionDefaults<3>::set_cubic_cell(-L,L);
+    FunctionDefaults<3>::set_thresh(thresh);
     FunctionDefaults<3>::set_refine(true);
     FunctionDefaults<3>::set_autorefine(true);
     FunctionDefaults<3>::set_truncate_mode(1);
     FunctionDefaults<3>::set_truncate_on_project(true);
-
-    int kmin=8, kmax=8;
-    if (!smalltest) {kmin=4; kmax=12;}
 
     for (int k=kmin; k<=kmax; k++) {
         print("\n Testing with k", k);
@@ -116,9 +141,9 @@ int test_bsh(World& world) {
         if (k >= 6) FunctionDefaults<3>::set_initial_level(5);
 
         const coordT origin(0.0);
-        const double expnt = 100.0;
-        aa = expnt;
-        const double coeff = pow(expnt/constants::pi,1.5);
+        qexpnt = expnt;
+        if (mu > 0.0) aa = expnt / (mu * mu);
+        const double coeff = charge*pow(expnt/constants::pi,1.5);
         
         // the input function to be convolved
         Function<T,3> f = FunctionFactory<T,3>(world).functor(functorT(new Gaussian<T,3>(origin, expnt, coeff)));
@@ -128,7 +153,14 @@ int test_bsh(World& world) {
         double ferr = f.err(Gaussian<T,3>(origin, expnt, coeff));
         if (world.rank() == 0) print("norm and error of the initial function", norm, ferr);
         
-        SeparatedConvolution<T,3> op = BSHOperator<3>(world, mu, 1e-4, 1e-8);
+        SeparatedConvolution<T,3> op = BSHOperator<3>(world, mu, 1e-4, opthresh);
+        if (windowed) {
+            op.enable_windowed_ns(true);
+            if (!op.windowed_ns_enabled()) {
+                if (world.rank() == 0) print("the operator did not take the windowed path");
+                success++;
+            }
+        }
         std::cout.precision(8);
 
         // apply the convolution operator on the input function f
@@ -199,7 +231,19 @@ int main(int argc, char**argv) {
         for (int iarg=1; iarg<argc; iarg++) if (strcmp(argv[iarg],"--small")==0) smalltest=true;
         std::cout << "small test : " << smalltest << std::endl;
 
-        success=test_bsh<double>(world);
+        int kmin=8, kmax=8;
+        if (!smalltest) {kmin=4; kmax=12;}
+        success=test_bsh<double>(world, 100.0, 100.0, 1e-6, 1e-8, kmin, kmax, false);
+
+        // The windowed path at the orders whose stencil reaches further than at k >= 8 but less far
+        // than the legacy operator's. The error of an operator block dropped beyond the reach is
+        // relative to the result and does not fall with thresh, so it shows for a long-range kernel
+        // (mu = 0), a source that is wide for its cell and a result of norm >> 1 (charge 4 pi):
+        // with a reach of 2 the errors here are 2e-4 (k = 6) and 5e-7 (k = 7), 17x and 4x the limit.
+        // Runs in small mode as well: nothing else applies the windowed operator at these orders.
+        const double fourpi = 4.0*constants::pi;
+        success+=test_bsh<double>(world, 20.0, 30.0, 1e-6, 1e-6, 6, 6, true, 0.0, fourpi);
+        success+=test_bsh<double>(world, 20.0, 30.0, 1e-8, 1e-8, 7, 7, true, 0.0, fourpi);
 
     }
     catch (const SafeMPI::Exception& e) {

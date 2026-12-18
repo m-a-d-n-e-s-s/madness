@@ -77,9 +77,9 @@ struct WindowedConvolutionOptions {
 ///
 /// \note The `SeparatedConvolution::enable_windowed_ns` / `MADNESS_WINDOWED_NS` bridge
 ///       dispatches eligible 3D cubic free-space Coulomb (`OT_G12`) and BSH (`OT_BSH`)
-///       operators for all valid wavelet orders `k >= 1`: stencils adaptively use `max_disp = 2`
-///       for `k >= 6` (zero runtime or memory overhead) and up to `kMaxDispCap = 4` for `k < 6`
-///       (matching legacy 3D `Displacements<3>::bmax_default() = 4`).
+///       operators for all valid wavelet orders `k >= 1`: stencils use `max_disp = 2`
+///       for `k >= 8`, `3` for `k = 6, 7` and `kMaxDispCap = 4` for `k < 6`
+///       (the legacy 3D `Displacements<3>::bmax_default()` is 4).
 template <typename Q, std::size_t NDIM>
 class WindowedSeparatedConvolution {
     static_assert(NDIM == 3 && std::is_same_v<Q, double>,
