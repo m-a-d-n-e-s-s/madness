@@ -14,10 +14,13 @@
 ///
 ///     P [g e^{-i kappa x_b D}] P = sum_{j=0}^{2k-2} [g(D) e^{-i kappa X D} (2j+1)(-i)^j j_j(kappa h D)] (x) N_j,
 ///
-/// exact.  The active factor of term j is a translation-invariant 1D kernel (ModulatedGaussianConvolution1D),
+/// exact.  The active factor of term j is a translation-invariant 1D kernel (ModulatedGaussianFamily, all j),
 /// with q = kappa X and z = kappa h fixed per spectator box.  In the NS form the R blocks (children basis) take
 /// the spectator in the children basis, one child at a time (its own centre and half width), the T blocks the
 /// parent box.
+///
+/// Cost: the kernel blocks are built on first use and kept for the process (all orders j of one (expnt, q, z) in one
+/// quadrature pass, each block once).
 #ifndef MADNESS_MRA_MAGNETIC_PEIERLS_H__INCLUDED
 #define MADNESS_MRA_MAGNETIC_PEIERLS_H__INCLUDED
 
@@ -26,89 +29,302 @@
 #include <madness/world/worldhashmap.h>
 #include <cmath>
 #include <mutex>
+#include <memory>
+#include <atomic>
 
 namespace madness {
 namespace magnetic {
 
-/// 1D kernel in simulation coordinates: K(X) = sqrt(expnt/pi) e^{-expnt X^2} e^{-i q X} (2j+1) (-i)^j j_j(z X)
-/// (sign = -1 flips the sign of X in the two modulating factors)
-class ModulatedGaussianConvolution1D : public Convolution1D<double_complex> {
+/// j_0(x) .. j_J(x) for x >= 0 in one sweep (J < 256): upward recurrence while n <= x (stable there), above it the
+/// ratios r_n = j_n / j_{n-1} from the downward continued fraction r_n = x / (2n + 1 - x r_{n+1}); small x by the
+/// series.  Absolute error below 2e-13 for x <= 1e4, j <= 30 (against std::sph_bessel, which costs ~2 us per call)
+inline void sph_bessel_all(const int J, const double x, double* b) {
+    if (x < 1e-3) {   // j_n(x) = x^n / (2n+1)!! (1 - x^2 / (2 (2n+3)) + x^4 / (8 (2n+3)(2n+5)))
+        double t = 1.0;
+        const double x2 = x * x;
+        for (int n = 0; n <= J; ++n) {
+            if (n > 0) t *= x / (2 * n + 1);
+            b[n] = t * (1.0 - x2 / (2.0 * (2 * n + 3)) + x2 * x2 / (8.0 * (2 * n + 3) * (2 * n + 5)));
+        }
+        return;
+    }
+    const double s = std::sin(x), c = std::cos(x);
+    b[0] = s / x;
+    if (J == 0) return;
+    b[1] = (s / x - c) / x;
+    // upward up to m = min(J, floor(x)); a start value near a zero of j_m is avoided (m - 1 then)
+    int m = std::min(J, int(std::floor(x)));
+    for (int n = 2; n <= m; ++n) b[n] = (2 * n - 1) / x * b[n - 1] - b[n - 2];
+    if (m >= J) return;
+    if (m < 1) m = 1;   // j_0, j_1 are exact; ratios from n = 2 on
+    if (m >= 2 && std::abs(b[m]) < 0.1 * std::abs(b[m - 1])) --m;
+    const int nstart = J + 20 + int(std::sqrt(40.0 * (J + 1)));
+    double r = 0.0;
+    double rr[256];
+    for (int n = nstart; n > m; --n) {
+        r = x / (2 * n + 1 - x * r);
+        if (n <= J) rr[n] = r;
+    }
+    for (int n = m + 1; n <= J; ++n) b[n] = rr[n] * b[n - 1];
+}
+
+/// all Bessel orders j = 0..2k-2 of the modulated 1D kernel in simulation coordinates,
+/// K_j(X) = sqrt(expnt/pi) e^{-expnt X^2} e^{-i q X} (2j+1) (-i)^j j_j(z X):
+/// the rnlp blocks of all orders come from one quadrature pass (the Gaussian, the phase and the Legendre functions
+/// are shared, the Bessel functions of all orders from one recurrence), and every (n, lx) is computed once
+/// (threads asking for it meanwhile wait)
+class ModulatedGaussianFamily {
 public:
+    const int k;
     const double expnt, q, z;
-    const int j;
-    double_complex coeff;
 
-    ModulatedGaussianConvolution1D(int k, double expnt, double q, double z, int j)
-        : Convolution1D<double_complex>(k, k + 11, 0), expnt(expnt), q(q), z(z), j(j) {
-        double_complex ij(1.0, 0.0);
-        for (int i = 0; i < j; ++i) ij *= double_complex(0.0, -1.0);
-        coeff = std::sqrt(expnt / constants::pi) * double(2 * j + 1) * ij;
+    /// the NS blocks of one order j at (n, lx), as Convolution1D::nonstandard (without its SVD approximations)
+    struct NSBlock {
+        Tensor<double_complex> R, T;   ///< empty if negligible
+        double Rnormf = 0.0, Tnormf = 0.0;
+    };
+
+    ModulatedGaussianFamily(int k, double expnt, double q, double z) : k(k), expnt(expnt), q(q), z(z) {
+        MADNESS_CHECK(autoc(k, &c_));
+        Tensor<double> hg;
+        MADNESS_CHECK(two_scale_hg(k, &hg));
+        hgT_ = transpose(hg);
     }
 
-    /// always evaluate directly at the requested level (the kernel is no Gaussian, no two-scale recursion)
-    Level natural_level() const override { return 0; }
-
-    double_complex kernel(const double X) const {
-        double b = 1.0;
-        if (j > 0 || z != 0.0) {
-            const double zx = z * X;
-            b = std::sph_bessel(unsigned(j), std::abs(zx));
-            if (zx < 0.0 && (j & 1)) b = -b;
-        }
-        const double th = -q * X;
-        return coeff * std::exp(-expnt * X * X) * b * double_complex(std::cos(th), std::sin(th));
+    /// NS blocks of all orders j = 0..2k-2 at (n, lx), computed once
+    const std::vector<NSBlock>& ns_all(const Level n, const Translation lx) const {
+        NSEntry* e = entry(ns_entries_, LKey{n, lx});
+        std::call_once(e->once, [&] { e->v = compute_ns(n, lx); });
+        return e->v;
     }
 
-    /// v_p = 2^{-n/2} int_{lx}^{lx+1} K(x 2^{-n}) phi_p(x - lx) dx, as GaussianConvolution1D::rnlp
-    Tensor<double_complex> rnlp(Level n, const Translation lx) const override {
-        const int twok = 2 * k;
-        Tensor<double_complex> v(twok);
-        const double s = std::pow(0.5, double(n));
-        const double beta = expnt * s * s;
-        const double osc = (std::abs(q) + std::abs(z)) * s;   // radians per unit of x
-        long nbox = std::max(1L, long(std::ceil(2.0 * std::sqrt(beta))));
-        nbox = std::max(nbox, long(std::ceil(osc / 1.5)));
-        nbox = std::min(nbox, 200000L);
-        const double h = 1.0 / nbox;
-        double phix[2 * MAXK];
-        for (long box = 0; box < nbox; ++box) {
-            const double xlo = lx + box * h, xhi = xlo + h;
-            const double xmin = (xlo <= 0.0 && xhi >= 0.0) ? 0.0 : std::min(std::abs(xlo), std::abs(xhi));
-            if (beta * xmin * xmin > 55.0) continue;
-            for (long i = 0; i < npt; ++i) {
-                const double xx = xlo + h * quad_x(i);
-                const double_complex ee = kernel(xx * s) * (quad_w(i) * h);
-                legendre_scaling_functions(xx - lx, twok, phix);
-                for (int p = 0; p < twok; ++p) v(p) += ee * phix[p];
-            }
-        }
-        v.scale(std::pow(0.5, 0.5 * n));
-        return v;
+    /// v_p^{(j)} = 2^{-n/2} int_{lx}^{lx+1} K_j(x 2^{-n}) phi_p(x - lx) dx, p < 2k, all j (zero where negligible)
+    const std::vector<Tensor<double_complex>>& rnlp_all(const Level n, const Translation lx) const {
+        return rnlp_entry(n, lx)->v;
     }
 
-    /// as GaussianConvolution1D::issmall: |modulation| <= 2, the Gaussian decides
-    bool issmall(Level n, Translation lx) const override {
+    /// highest order with a nonzero rnlp at (n, lx) (-1: all zero)
+    int rnlp_order(const Level n, const Translation lx) const { return rnlp_entry(n, lx)->J; }
+
+    /// as GaussianConvolution1D::issmall: |modulation| <= 2j+1 is covered by the tolerances, the Gaussian decides
+    bool issmall(Level n, Translation lx) const {
         if (lx == 0) return false;
         const double beta = expnt * std::pow(0.25, double(n));
         const auto ll = lx > 0 ? lx - 1 : lx + 1;
         return beta * ll * ll > 49.0;
     }
+
+private:
+    struct Entry {
+        std::once_flag once;
+        std::vector<Tensor<double_complex>> v;
+        int J = -1;
+    };
+    struct NSEntry {
+        std::once_flag once;
+        std::vector<NSBlock> v;
+    };
+    struct LKey {
+        Level n;
+        Translation l;
+        bool operator==(const LKey& o) const { return n == o.n && l == o.l; }
+        hashT hash() const {
+            hashT h = hash_value(l);
+            hash_combine(h, n);
+            return h;
+        }
+    };
+    template <typename E>
+    using EntryMap = ConcurrentHashMap<LKey, std::shared_ptr<E>>;
+    mutable EntryMap<Entry> entries_;
+    mutable EntryMap<NSEntry> ns_entries_;
+    Tensor<double> c_, hgT_;
+
+    /// the entry of key, created empty if absent (entries are never removed, the pointer stays valid)
+    template <typename E>
+    static E* entry(EntryMap<E>& map, const LKey& key) {
+        {
+            typename EntryMap<E>::const_accessor a;
+            if (map.find(a, key)) return a->second.get();
+        }
+        typename EntryMap<E>::accessor a;
+        [[maybe_unused]] const bool inserted = map.insert(a, key);
+        if (!a->second) a->second = std::make_shared<E>();
+        return a->second.get();
+    }
+
+    /// the rnlp entry of (n, lx), computed once
+    Entry* rnlp_entry(const Level n, const Translation lx) const {
+        Entry* e = entry(entries_, LKey{n, lx});
+        std::call_once(e->once, [&] { e->J = compute(n, lx, e->v); });
+        return e;
+    }
+
+    /// r_ij at (n, lx) of order j, as Convolution1D::rnlij
+    Tensor<double_complex> rnlij(const Level n, const Translation lx, const int j) const {
+        const int twok = 2 * k;
+        Tensor<double_complex> R(2 * twok);
+        R(Slice(0, twok - 1)) = rnlp_all(n, lx - 1)[j];
+        R(Slice(twok, 2 * twok - 1)) = rnlp_all(n, lx)[j];
+        R.scale(std::pow(0.5, 0.5 * n));
+        return inner(c_, R);
+    }
+
+    /// as Convolution1D::nonstandard for every order
+    std::vector<NSBlock> compute_ns(const Level n, const Translation lx) const {
+        const int nj = 2 * k - 1;
+        std::vector<NSBlock> v(nj);
+        if (issmall(n, lx)) return v;
+        const Translation lx2 = 2 * lx;
+        int J = -1;
+        for (Translation l = lx2 - 2; l <= lx2 + 1; ++l) J = std::max(J, rnlp_order(n + 1, l));
+        for (int j = 0; j <= J; ++j) {
+            const Tensor<double_complex> r0 = rnlij(n + 1, lx2, j);
+            const Tensor<double_complex> rp = rnlij(n + 1, lx2 + 1, j);
+            const Tensor<double_complex> rm = rnlij(n + 1, lx2 - 1, j);
+            Tensor<double_complex> R(2 * k, 2 * k);
+            copy_2d_patch(R.ptr(), 2 * k, r0.ptr(), k, k, k);
+            copy_2d_patch(R.ptr() + 2 * k * k + k, 2 * k, r0.ptr(), k, k, k);
+            copy_2d_patch(R.ptr() + 2 * k * k, 2 * k, rp.ptr(), k, k, k);
+            copy_2d_patch(R.ptr() + k, 2 * k, rm.ptr(), k, k, k);
+            R = transform(R, hgT_);
+            Tensor<double_complex> RT(2 * k, 2 * k);
+            fast_transpose(2 * k, 2 * k, R.ptr(), RT.ptr());
+            NSBlock& b = v[j];
+            b.R = RT;
+            b.T = Tensor<double_complex>(k, k);
+            copy_2d_patch(b.T.ptr(), k, b.R.ptr(), 2 * k, k, k);
+            b.Rnormf = b.R.normf();
+            b.Tnormf = b.Rnormf > 1e-20 ? b.T.normf() : 0.0;
+        }
+        return v;
+    }
+
+    /// fills v (orders 0..2k-2), returns the highest order computed (-1 if the block is negligible)
+    int compute(const Level n, const Translation lx, std::vector<Tensor<double_complex>>& v) const {
+        const int twok = 2 * k, nj = 2 * k - 1, npt = k + 11;
+        v.clear();
+        if (issmall(n, lx)) {
+            for (int j = 0; j < nj; ++j) v.push_back(Tensor<double_complex>(twok));
+            return -1;
+        }
+        const double s = std::pow(0.5, double(n));
+        const double beta = expnt * s * s;
+        const double osc = (std::abs(q) + std::abs(z)) * s;   // radians per unit of x
+        // subintervals of k + 11 Gauss-Legendre points: at most 8 radians of the modulation (|q| + |z|) each (2.6 points
+        // per radian; 1.5 to 16 radians change the blocks by < 3e-12 relative at B = 100..2000), and resolving the
+        // Gaussian; subintervals where the Gaussian is below e^-55 are skipped, so the cost follows the support
+        long nbox = std::max(1L, long(std::ceil(2.0 * std::sqrt(beta))));
+        nbox = std::max(nbox, long(std::ceil(osc / 8.0)));
+        nbox = std::min(nbox, 2000000L);
+        const double h = 1.0 / nbox;
+
+        // the highest order needed: (2j+1) |j_j(z X)| <= (2j+1) min(1, (|z| X)^j / (2j+1)!!) on |X| <= (|lx|+1) s
+        const double xz = std::abs(z) * (std::abs(double(lx)) + 1.0) * s;
+        int J = nj - 1;
+        {
+            double b = 1.0;
+            for (int j = 1; j < nj; ++j) {
+                b *= xz / (2 * j + 1);
+                if ((2 * j + 1) * std::min(1.0, b) < 1e-16) {
+                    J = j - 1;
+                    break;
+                }
+            }
+        }
+
+        const std::vector<double>& qx = quad_x();
+        const std::vector<double>& qw = quad_w();
+        std::vector<double_complex> acc(std::size_t(nj) * twok, 0.0);
+        double phix[2 * MAXK], bes[256];
+        double_complex u[2 * MAXK];
+        const double c0 = std::sqrt(expnt / constants::pi);
+        for (long box = 0; box < nbox; ++box) {
+            const double xlo = lx + box * h, xhi = xlo + h;
+            const double xmin = (xlo <= 0.0 && xhi >= 0.0) ? 0.0 : std::min(std::abs(xlo), std::abs(xhi));
+            if (beta * xmin * xmin > 55.0) continue;
+            for (int i = 0; i < npt; ++i) {
+                const double xx = xlo + h * qx[i];
+                const double X = xx * s;
+                const double th = -q * X;
+                const double_complex a = (c0 * std::exp(-expnt * X * X) * qw[i] * h) *
+                                         double_complex(std::cos(th), std::sin(th));
+                legendre_scaling_functions(xx - lx, twok, phix);
+                for (int p = 0; p < twok; ++p) u[p] = a * phix[p];
+                const double zx = z * X;
+                sph_bessel_all(J, std::abs(zx), bes);
+                if (zx < 0.0)
+                    for (int j = 1; j <= J; j += 2) bes[j] = -bes[j];
+                for (int j = 0; j <= J; ++j) {
+                    double_complex* aj = acc.data() + std::size_t(j) * twok;
+                    const double bj = bes[j];
+                    for (int p = 0; p < twok; ++p) aj[p] += bj * u[p];
+                }
+            }
+        }
+        const double scale = std::pow(0.5, 0.5 * n);
+        double_complex ij(1.0, 0.0);
+        for (int j = 0; j < nj; ++j) {
+            Tensor<double_complex> t(twok);
+            if (j <= J) {
+                const double_complex f = scale * double(2 * j + 1) * ij;
+                for (int p = 0; p < twok; ++p) t(p) = f * acc[std::size_t(j) * twok + p];
+            }
+            v.push_back(t);
+            ij *= double_complex(0.0, -1.0);
+        }
+        return J;
+    }
+
+    /// Gauss-Legendre points and weights on [0, 1] (k + 11 points, as Convolution1D)
+    const std::vector<double>& quad_x() const { init_quad(); return qx_; }
+    const std::vector<double>& quad_w() const { init_quad(); return qw_; }
+    void init_quad() const {
+        std::call_once(qonce_, [this] {
+            const int npt = k + 11;
+            qx_.resize(npt);
+            qw_.resize(npt);
+            MADNESS_CHECK(gauss_legendre(npt, 0.0, 1.0, qx_.data(), qw_.data()));
+        });
+    }
+    mutable std::once_flag qonce_;
+    mutable std::vector<double> qx_, qw_;
 };
 
-/// global cache of the modulated kernels, keyed by (k, expnt, q, z, j)
-inline std::shared_ptr<ModulatedGaussianConvolution1D> modulated_gauss_1d(int k, double expnt, double q, double z,
-                                                                         int j) {
-    static ConcurrentHashMap<hashT, std::shared_ptr<ModulatedGaussianConvolution1D>> map;
-    hashT key = hash_value(expnt);
-    hash_combine(key, q);
-    hash_combine(key, z);
-    hash_combine(key, k);
-    hash_combine(key, j);
-    auto it = map.find(key);
-    if (it != map.end()) return it->second;
-    auto p = std::make_shared<ModulatedGaussianConvolution1D>(k, expnt, q, z, j);
-    [[maybe_unused]] auto ins = map.insert(std::make_pair(key, p));
-    return map.find(key)->second;
+/// key of a family: exact parameters (no hash-only identity)
+struct ModulatedFamilyKey {
+    int k;
+    double expnt, q, z;
+    bool operator==(const ModulatedFamilyKey& o) const {
+        return k == o.k && expnt == o.expnt && q == o.q && z == o.z;
+    }
+    hashT hash() const {
+        hashT h = hash_value(expnt);
+        hash_combine(h, q);
+        hash_combine(h, z);
+        hash_combine(h, k);
+        return h;
+    }
+};
+
+using ModulatedFamilyMap = ConcurrentHashMap<ModulatedFamilyKey, std::shared_ptr<const ModulatedGaussianFamily>>;
+
+/// all modulated kernel families of the process
+inline ModulatedFamilyMap& modulated_family_map() {
+    static ModulatedFamilyMap map;
+    return map;
+}
+
+/// global cache of the modulated kernel families, keyed by the exact (k, expnt, q, z)
+inline std::shared_ptr<const ModulatedGaussianFamily> modulated_gauss_family(int k, double expnt, double q, double z) {
+    ModulatedFamilyMap& map = modulated_family_map();
+    const ModulatedFamilyKey key{k, expnt, q, z};
+    {
+        auto it = map.find(key);
+        if (it != map.end()) return it->second;
+    }
+    map.insert(std::make_pair(key, std::make_shared<const ModulatedGaussianFamily>(k, expnt, q, z)));
+    return map.find(key)->second;   // a concurrent insert of the same key keeps the first one
 }
 
 /// N_j(r, s) = int_0^1 phi_r(t) phi_s(t) P_j(2t - 1) dt, j = 0..2k-2 (zero beyond)
@@ -173,9 +389,9 @@ public:
         return e;
     }
 
-    /// the modulated 1D kernel of term j for a spectator interval of centre X and half width h (user units)
-    std::shared_ptr<ModulatedGaussianConvolution1D> modop(double X, double h, int j) const {
-        return modulated_gauss_1d(this->get_k(), expnt[ma], kappa * X * width, kappa * h * width, j);
+    /// the modulated 1D kernels (all orders j) for a spectator interval of centre X and half width h (user units)
+    std::shared_ptr<const ModulatedGaussianFamily> family(double X, double h) const {
+        return modulated_gauss_family(this->get_k(), expnt[ma], kappa * X * width, kappa * h * width);
     }
 
     /// NS apply of one displacement on the full-rank (2k)^3 source coefficients; dest is the 3D destination key
@@ -231,12 +447,13 @@ public:
                 const double X = lo + 0.5 * wn * (2 * lb + ch + 0.5);
                 const double h = 0.25 * wn;
                 const double zx = std::abs(kappa * h * width) * xmax;
+                const auto& ns = family(X, h)->ns_all(n, lma);
                 for (int j = 0; j < nj; ++j) {
                     if (j > 0 && jbound(j, zx) * plainR < cut) break;   // the bound decreases with j once small
-                    const ConvolutionData1D<double_complex>* m = modop(X, h, j)->nonstandard(n, lma);
-                    if (m->Rnormf * plainR < cut) continue;
+                    const auto& m = ns[j];
+                    if (m.Rnormf * plainR < cut) continue;
                     Tensor<double_complex> t = transform_dir(sub, N[j], sb);
-                    acc += transform_dir(t, m->R, first + ma);
+                    acc += transform_dir(t, m.R, first + ma);
                 }
                 rch(sl) += acc;
             }
@@ -253,12 +470,13 @@ public:
             const double X = lo + wn * (lb + 0.5);
             const double h = 0.5 * wn;
             const double zx = std::abs(kappa * h * width) * xmax;
+            const auto& ns = family(X, h)->ns_all(n, lma);
             for (int j = 0; j < nj; ++j) {
                 if (j > 0 && jbound(j, zx) * plainT < cut) break;
-                const ConvolutionData1D<double_complex>* m = modop(X, h, j)->nonstandard(n, lma);
-                if (m->Tnormf * plainT < cut) continue;
+                const auto& m = ns[j];
+                if (m.Tnormf * plainT < cut) continue;
                 Tensor<double_complex> t = transform_dir(c0, N[j], sb);
-                acc += transform_dir(t, m->T, first + ma);
+                acc += transform_dir(t, m.T, first + ma);
             }
             result(s0) -= acc;
         }
