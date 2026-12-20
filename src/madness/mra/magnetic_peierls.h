@@ -323,8 +323,9 @@ inline std::shared_ptr<const ModulatedGaussianFamily> modulated_gauss_family(int
         auto it = map.find(key);
         if (it != map.end()) return it->second;
     }
-    map.insert(std::make_pair(key, std::make_shared<const ModulatedGaussianFamily>(k, expnt, q, z)));
-    return map.find(key)->second;   // a concurrent insert of the same key keeps the first one
+    // a concurrent insert of the same key keeps the first one; the iterator points to the entry kept
+    [[maybe_unused]] auto [it, inserted] = map.insert(std::make_pair(key, std::make_shared<const ModulatedGaussianFamily>(k, expnt, q, z)));
+    return it->second;
 }
 
 /// N_j(r, s) = int_0^1 phi_r(t) phi_s(t) P_j(2t - 1) dt, j = 0..2k-2 (zero beyond)
