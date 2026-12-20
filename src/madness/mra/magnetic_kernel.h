@@ -58,7 +58,8 @@ struct MagneticKernelParameters : public QCCalculationParametersBase {
                            "tol/(1 + (chain_phase_h1 w)^2), w = half the phase variation over the box; 0: off");
         initialize<double>("chain_phase_h1_floor", 0.01, "chain: lower bound of the factor 1/(1 + (chain_phase_h1 w)^2)");
         initialize<double>("phase_tolfac", 0.1, "phase refinement: fit error of the phase below phase_tolfac*truncate_tol");
-        initialize<bool>("chain_peierls", false, "chain_symmetric: phases folded into the convolutions (magnetic_peierls.h)");
+        initialize<bool>("chain_peierls", true, "chain: phases folded into the convolutions (Peierls kernels, "
+                         "magnetic_peierls.h); false: phase products (mul_bilinear_phase), memory-bound at strong field");
         initialize<int>("phase_lowlevels", 0, "phase refinement: boxes below phase_normfac*truncate_tol at most this many levels");
         initialize<double>("phase_normfac", 1.0, "phase refinement: only boxes with norm above phase_normfac*truncate_tol");
         // fourier

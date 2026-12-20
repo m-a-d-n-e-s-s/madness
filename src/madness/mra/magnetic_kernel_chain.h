@@ -58,8 +58,8 @@ public:
         const complex_function_3d a = mapdim(f, swap_xy);
 
         const bool sym = gauge_ == MagneticGauge::symmetric;
-        // Peierls: the chain in the symmetric gauge, every phase folded into its convolution (no outer phases)
-        const bool peierls = sym && p_.chain_peierls();
+        // Peierls: every phase folded into its convolution, no phase products (symmetric gauge: no outer phases either)
+        const bool peierls = p_.chain_peierls();
         complex_function_3d out0 = quad.tmin * a;
         complex_function_3d S = (sym && !peierls) ? mulphase(a, 0.5 * B) : a;
         complex_function_3d out;
@@ -75,8 +75,8 @@ public:
             accumulate(out, S, w);
             tprev = t;
         }
-        // Peierls: out and result are in the symmetric gauge (phase scale B/2); phase chain: out in the Landau gauge
-        trunc(out, peierls ? 0.5 * B : B);
+        // out: symmetric gauge for the symmetric Peierls chain (phase scale B/2), else the Landau gauge (B)
+        trunc(out, (sym && peierls) ? 0.5 * B : B);
         complex_function_3d result = (sym && !peierls) ? out0 + mulphase(out, -0.5 * B) : out0 + out;
         trunc(result, sym ? 0.5 * B : B);
         return mapdim(result, swap_xy);
@@ -99,9 +99,11 @@ public:
         return f;
     }
 
-    /// e^{-tau T} a in the symmetric gauge (internal order), the phases folded into the convolutions:
-    /// e^{-iBxy/2} G_y e^{+iBxy/2} = C_y(B/2), e^{+iBxy/2} G_xz e^{-iBxy/2} = C_x(-B/2), C_a(kappa) with the kernel
-    /// g(D) e^{-i kappa x_b D}; rescale as inner_chain
+    /// e^{-tau T} a in the kernel's gauge (internal order), the phases folded into the convolutions, C_a(kappa) with
+    /// the kernel g(D) e^{-i kappa x_b D} (the Peierls phase of the straight path):
+    ///  - symmetric: e^{-iBxy/2} G_y e^{+iBxy/2} = C_y(B/2), e^{+iBxy/2} G_xz e^{-iBxy/2} = C_x(-B/2);
+    ///  - Landau (A_L = (-By, 0, 0), pi_y = p_y): plain G_y, e^{+iBxy} G_xz e^{-iBxy} = C_x(-B) (as inner_chain).
+    /// rescale as inner_chain
     complex_function_3d inner_chain_peierls(const complex_function_3d& a, const double tau, const bool rescale) const {
         const double B = B_;
         const long nstep = std::max(1L, long(std::ceil(std::abs(B) * tau / p_.max_btau() - 1e-12)));
@@ -116,14 +118,17 @@ public:
     }
 
 private:
+    // Peierls intermediates are in the kernel's gauge: phase scale B/2 (symmetric) or B (Landau)
+    double peierls_scale() const { return gauge_ == MagneticGauge::symmetric ? 0.5 * B_ : B_; }
     complex_function_3d pconv_y(const complex_function_3d& a, const double var) const {
-        complex_function_3d r = magnetic::peierls_conv_1d(a, 0, var, 1, 0.5 * B_);
-        trunc(r, 0.5 * B_);  // symmetric-gauge intermediate: phase scale B/2
+        complex_function_3d r = gauge_ == MagneticGauge::symmetric ? magnetic::peierls_conv_1d(a, 0, var, 1, 0.5 * B_)
+                                                                   : magnetic::gauss_conv_1d(a, 0, var);
+        trunc(r, peierls_scale());
         return r;
     }
     complex_function_3d pconv_xz(const complex_function_3d& a, const double var_x, const double var_z) const {
-        complex_function_3d r = magnetic::peierls_conv_2d(a, 1, var_x, var_z, 0, 0, -0.5 * B_);
-        trunc(r, 0.5 * B_);
+        complex_function_3d r = magnetic::peierls_conv_2d(a, 1, var_x, var_z, 0, 0, -peierls_scale());
+        trunc(r, peierls_scale());
         return r;
     }
 
