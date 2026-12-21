@@ -1,0 +1,23 @@
+<map id="position_stream.cc" name="position_stream.cc">
+<area shape="rect" id="Node000001" title=" " alt="" coords="368,5,513,33"/>
+<area shape="rect" id="Node000002" href="$misc_8h.html" title="Header to declare stuff which has not yet found a home." alt="" coords="217,81,379,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="418,33,338,76,335,71,413,35"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="403,81,478,109"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="442,31,443,67,438,64,439,36"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="502,81,587,109"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="460,31,517,72,511,72,458,36"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,157,44,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="232,110,155,131,59,159,57,154,153,126,237,108"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="67,157,145,184"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="266,109,155,153,153,148,261,109"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="169,157,235,184"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="283,108,232,149,230,145,278,110"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="258,157,338,184"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="300,107,300,143,296,139,296,111"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="362,157,420,184"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="315,107,366,147,360,147,314,112"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="445,157,503,184"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="330,107,433,151,428,151,329,112"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="527,157,618,184"/>
+<area shape="poly" id="edge8_Node000002_Node000009" title=" " alt="" coords="347,107,515,153,509,153,347,112"/>
+</map>
