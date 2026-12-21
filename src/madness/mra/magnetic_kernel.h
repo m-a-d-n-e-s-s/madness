@@ -60,6 +60,8 @@ struct MagneticKernelParameters : public QCCalculationParametersBase {
         initialize<double>("phase_tolfac", 0.1, "phase refinement: fit error of the phase below phase_tolfac*truncate_tol");
         initialize<bool>("chain_peierls", true, "chain: phases folded into the convolutions (Peierls kernels, "
                          "magnetic_peierls.h); false: phase products (mul_bilinear_phase), memory-bound at strong field");
+        initialize<bool>("chain_peierls_leaves", false, "Peierls chain: apply the modulated convolutions also to the leaf "
+                         "coefficients (doleaves), so the output is resolved one level below the input's leaves");
         initialize<int>("phase_lowlevels", 0, "phase refinement: boxes below phase_normfac*truncate_tol at most this many levels");
         initialize<double>("phase_normfac", 1.0, "phase refinement: only boxes with norm above phase_normfac*truncate_tol");
         // fourier
@@ -156,6 +158,7 @@ struct MagneticKernelParameters : public QCCalculationParametersBase {
     double phase_normfac() const { return get<double>("phase_normfac"); }
     int phase_lowlevels() const { return get<int>("phase_lowlevels"); }
     bool chain_peierls() const { return get<bool>("chain_peierls"); }
+    bool chain_peierls_leaves() const { return get<bool>("chain_peierls_leaves"); }
     double fourier_qmax() const { return get<double>("fourier_qmax"); }
     double fourier_rcut() const { return get<double>("fourier_rcut"); }
     double fourier_rtaper() const { return get<double>("fourier_rtaper"); }

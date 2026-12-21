@@ -121,13 +121,13 @@ private:
     // Peierls intermediates are in the kernel's gauge: phase scale B/2 (symmetric) or B (Landau)
     double peierls_scale() const { return gauge_ == MagneticGauge::symmetric ? 0.5 * B_ : B_; }
     complex_function_3d pconv_y(const complex_function_3d& a, const double var) const {
-        complex_function_3d r = gauge_ == MagneticGauge::symmetric ? magnetic::peierls_conv_1d(a, 0, var, 1, 0.5 * B_)
+        complex_function_3d r = gauge_ == MagneticGauge::symmetric ? magnetic::peierls_conv_1d(a, 0, var, 1, 0.5 * B_, p_.chain_peierls_leaves())
                                                                    : magnetic::gauss_conv_1d(a, 0, var);
         trunc(r, peierls_scale());
         return r;
     }
     complex_function_3d pconv_xz(const complex_function_3d& a, const double var_x, const double var_z) const {
-        complex_function_3d r = magnetic::peierls_conv_2d(a, 1, var_x, var_z, 0, 0, -peierls_scale());
+        complex_function_3d r = magnetic::peierls_conv_2d(a, 1, var_x, var_z, 0, 0, -peierls_scale(), p_.chain_peierls_leaves());
         trunc(r, peierls_scale());
         return r;
     }

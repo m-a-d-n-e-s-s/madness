@@ -371,11 +371,14 @@ public:
     double kappa;                        ///< user units
     double lo, width;                    ///< cell (cubic)
 
+    /// leaves: also apply to the leaf scaling coefficients (SeparatedConvolution::doleaves), so the output gets the
+    /// detail one level below the input's leaves (the modulated kernel creates structure the input tree lacks)
     PeierlsGaussConvolution(World& world, int k, const std::array<double, OPDIM>& variance, int particle, int ma,
-                            int sb, double kappa)
+                            int sb, double kappa, bool leaves = false)
         : baseT(world, plain_ops(k, sim_expnt(variance)), k), expnt(sim_expnt(variance)), ma(ma), sb(sb),
           kappa(kappa) {
         this->set_particle(particle);
+        this->doleaves = leaves;
         first = particle == 1 ? 0 : 3 - int(OPDIM);
         MADNESS_CHECK_THROW(sb < first || sb >= first + int(OPDIM), "PeierlsGaussConvolution: sb must be a spectator");
         const Tensor<double>& cell = FunctionDefaults<3>::get_cell();
@@ -402,8 +405,14 @@ public:
                                                  double tol, double /*tol2*/) const {
         static_assert(std::is_same_v<T, double_complex>, "PeierlsGaussConvolution: complex functions only");
         const int k = this->get_k();
-        const Tensor<double_complex> c = coeff_in.full_tensor();
-        MADNESS_ASSERT(c.dim(0) == 2 * k && c.ndim() == 3);
+        Tensor<double_complex> c = coeff_in.full_tensor();
+        MADNESS_ASSERT(c.ndim() == 3);
+        if (c.dim(0) == k) {   // a leaf (doleaves): scaling coefficients only, no differences, as SeparatedConvolution::apply
+            Tensor<double_complex> c2(2 * k, 2 * k, 2 * k);
+            c2(std::vector<Slice>(3, Slice(0, k - 1))) = c;
+            c = c2;
+        }
+        MADNESS_ASSERT(c.dim(0) == 2 * k);
         const Level n = source.level();
         const Translation lb = dest.translation()[sb];
         const SeparatedConvolutionData<double_complex, OPDIM>* plain = this->getop(n, shift, source);
@@ -513,9 +522,10 @@ namespace magnetic {
 
 /// e^{-i kappa x_b x_a} G_a(variance) e^{+i kappa x_b x_a} f along function axis a = 0 or 2 (1D), spectator b
 inline Function<double_complex, 3> peierls_conv_1d(const Function<double_complex, 3>& f, const int axis,
-                                                   const double variance, const int sb, const double kappa) {
+                                                   const double variance, const int sb, const double kappa,
+                                                   const bool leaves = false) {
     check_lowdim_defaults<1>(f, axis, "peierls_conv_1d");
-    PeierlsGaussConvolution<1> op(f.world(), f.k(), {variance}, axis == 0 ? 1 : 2, 0, sb, kappa);
+    PeierlsGaussConvolution<1> op(f.world(), f.k(), {variance}, axis == 0 ? 1 : 2, 0, sb, kappa, leaves);
     return madness::apply(op, f);
 }
 
@@ -523,9 +533,9 @@ inline Function<double_complex, 3> peierls_conv_1d(const Function<double_complex
 /// e^{-i kappa x_sb D}
 inline Function<double_complex, 3> peierls_conv_2d(const Function<double_complex, 3>& f, const int first,
                                                    const double v0, const double v1, const int ma, const int sb,
-                                                   const double kappa) {
+                                                   const double kappa, const bool leaves = false) {
     check_lowdim_defaults<2>(f, first, "peierls_conv_2d");
-    PeierlsGaussConvolution<2> op(f.world(), f.k(), {v0, v1}, first == 0 ? 1 : 2, ma, sb, kappa);
+    PeierlsGaussConvolution<2> op(f.world(), f.k(), {v0, v1}, first == 0 ? 1 : 2, ma, sb, kappa, leaves);
     return madness::apply(op, f);
 }
 
