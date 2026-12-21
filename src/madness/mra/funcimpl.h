@@ -3573,8 +3573,33 @@ template<size_t NDIM>
         /// check that parents and children are consistent
 
         /// will not check proper size of coefficients
-        /// global communication
+        /// global communication; collective, every rank must call it
+        /// @return true if the nodes of this rank are consistent with their parents and
+        ///         children; this rank prints the first few of its inconsistencies
         bool verify_parents_and_children() const;
+
+        /// a check of verify_parents_and_children(): a child key and what is asked about it
+        /// (verify_parent, verify_child); as a failure, the child key and the problem found
+        typedef std::pair<keyT,int> verify_checkT;
+
+        enum { verify_parent, ///< asked of the owner of the child's parent: the parent exists and has children
+               verify_child   ///< asked of the owner of the child: the child exists
+        };
+        enum { verify_missing_parent, verify_parent_without_children, verify_missing_child };
+
+        /// number of checks verify_parents_and_children() sends in one task; a batch of them
+        /// is about 45 kB for NDIM=3 and 70 kB for NDIM=6, the default MAD_BUFFER_SIZE is 1.5 MB
+        static constexpr std::size_t verify_batch_size = 1024;
+
+        /// number of failures a batch returns, and a rank prints
+        static constexpr std::size_t verify_max_reported = 10;
+
+        /// answer a batch of checks about keys this rank owns
+
+        /// helper of verify_parents_and_children(); no communication
+        /// @param[in] checks the checks; the key each looks at is local
+        /// @return the failed checks, the first verify_max_reported of them
+        std::vector<verify_checkT> verify_keys_local(const std::vector<verify_checkT>& checks) const;
 
         /// check that the tree state and the coeffs are consistent
 
