@@ -47,7 +47,8 @@ namespace madness {
 
         /// Get the git commit number for this version.
 
-        /// \return The git commit number.
+        /// \return The full git commit hash this build was made from, ending in
+        /// "-dirty" when tracked files had uncommitted changes at build time.
         const char* git_commit();
 
         /// Get the git source tree human-readable description (see `git describe --dirty`)
