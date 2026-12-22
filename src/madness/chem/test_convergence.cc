@@ -66,7 +66,7 @@ void resolution() {
 
 void decisions() {
     const std::vector<Limit> limits{{Metric::bsh_residual, 1e-4}, {Metric::energy_change, 1e-6}};
-    Measured m{"toy", {1e-4, 6, true}, {}};
+    Measured m{"toy", {1e-4, 6, true}, {}, {}};
     m.states = {{"a", {{Metric::bsh_residual, 5e-5, {}}, {Metric::energy_change, 1e-7, {}}}},
                 {"b", {{Metric::bsh_residual, 5e-5, {}}, {Metric::energy_change, 1e-7, {}}}}};
     auto v = decide(m, limits);
@@ -85,13 +85,13 @@ void decisions() {
     check(throws([&] { decide(m, limits); }), "a metric reported twice is an error");
     m.states[1] = {"a", {{Metric::bsh_residual, 5e-5, {}}, {Metric::energy_change, 1e-7, {}}}};
     check(throws([&] { decide(m, limits); }), "a state reported twice is an error");
-    Measured ordered{"toy", {1e-4, 6, true}, {{"root_2", {}}, {"root_10", {}}}};
+    Measured ordered{"toy", {1e-4, 6, true}, {{"root_2", {}}, {"root_10", {}}}, {}};
     v = decide(ordered, limits);
     check(v.checks.front().state == "root_2", "checks keep the solver's order of states");
     check(!decide(Measured{}, limits).converged, "nothing measured is not converged");
     // Restart: judge the requested states. A requested root with no saved
     // measurements is present with no values, so the set does not converge.
-    Measured saved{"toy", {1e-6, 8, true}, {}};
+    Measured saved{"toy", {1e-6, 8, true}, {}, {}};
     saved.states = {{"root_0", {{Metric::bsh_residual, 1e-6, {}}, {Metric::energy_change, 1e-8, {}}}},
                     {"root_1", {}}};
     check(!decide(saved, limits).converged, "a requested state with no saved values does not converge");
@@ -114,10 +114,10 @@ struct Toy : ConvergingSolver {
     }
     Measured measure(const Level& level) override {
         ++measures;
-        if (explode) throw std::runtime_error("toy diverged");
+        if (explode) return {name(), level, {{"ground", {{Metric::bsh_residual, std::nullopt, "diverged"}}}}, "diverged"};
         const bool same_level = previous_level && previous_level->thresh == level.thresh && previous_level->k == level.k;
         if (!same_level) previous_energy.reset();
-        Measured m{name(), level, {}};
+        Measured m{name(), level, {}, {}};
         const double energy = x * x;
         Measurement change{Metric::energy_change, std::nullopt, "no_previous_iteration"};
         if (previous_energy) change = {Metric::energy_change, std::abs(energy - *previous_energy), {}};
@@ -157,10 +157,15 @@ void loop() {
               "an intermediate level at its cap moves on");
     }
     {
+        // A diverged state does not throw: it is decided and recorded, the
+        // level ends as stopped, and no later level runs.
         Toy toy; toy.explode = true;
-        bool thrown = false;
-        try { solve(toy, {}, {{1e-4, 6, true}}, 10); } catch (const std::runtime_error&) { thrown = true; }
-        check(thrown && toy.updates == 0, "a solver failure stops the loop at once");
+        std::size_t observed = 0;
+        auto results = solve(toy, {}, {{1e-4, 6, false}, {1e-6, 8, true}}, 10,
+                             [&](const Measured&, const Verdict& v, std::size_t) { ++observed; check(!v.converged, "nothing converged"); });
+        check(results.size() == 1 && results[0].outcome == Outcome::stopped && results[0].reason == "diverged",
+              "a diverged state stops the level and the protocol, with its reason");
+        check(toy.updates == 0 && observed == 1, "the stopping iteration is still recorded, and nothing is updated");
     }
 }
 } // namespace

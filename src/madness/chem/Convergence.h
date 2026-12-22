@@ -69,10 +69,14 @@ struct StateValues {
 
 // What measure returns: who measured, at which level, and each state's values,
 // in the solver's order. `who` and `when` are labels for printing, history and restart.
+// `stopped` is set when the solver cannot go on from this state (NaN,
+// divergence): the iteration is still decided and recorded, then the level
+// ends with that reason. It does not throw.
 struct Measured {
     std::string who;
     Level when;
     std::vector<StateValues> states;
+    std::string stopped;
 };
 
 // Only the targets the user wrote.
@@ -181,7 +185,8 @@ inline Verdict decide(const Measured& measured, const std::vector<Limit>& limits
 }
 
 // WHO: the contract a solver implements. It measures and updates; it never
-// judges convergence itself. It throws on NaN or divergence.
+// judges convergence itself. On NaN or divergence it reports `stopped` with a
+// reason instead of throwing.
 struct ConvergingSolver {
     virtual ~ConvergingSolver() = default;
     virtual std::string name() const = 0;
@@ -190,10 +195,15 @@ struct ConvergingSolver {
     virtual void update() = 0;
 };
 
-enum class Outcome : std::uint8_t { converged, iteration_limit };
+enum class Outcome : std::uint8_t { converged, iteration_limit, stopped };
 
 inline const char* outcome_name(Outcome outcome) {
-    return outcome == Outcome::converged ? "converged" : "iteration_limit";
+    switch (outcome) {
+    case Outcome::converged: return "converged";
+    case Outcome::iteration_limit: return "iteration_limit";
+    case Outcome::stopped: return "stopped";
+    }
+    return "unknown";
 }
 
 // How one level ended.
@@ -202,20 +212,27 @@ struct LevelResult {
     Outcome outcome = Outcome::iteration_limit;
     std::size_t updates = 0; // updates made at this level
     Verdict verdict;         // the last one
+    std::string reason;      // why the solver stopped (Outcome::stopped)
 };
 
 // Called after every decision, before any update: print and record here.
 using Observer = std::function<void(const Measured&, const Verdict&, std::size_t updates)>;
 
-// One level: measure, decide, observe; stop when converged or after
-// `max_updates` updates (zero: evaluate once and judge).
+// One level: measure, decide, observe; stop when converged, when the solver
+// reports it cannot go on, or after `max_updates` updates (zero: evaluate once
+// and judge).
 inline LevelResult solve_level(ConvergingSolver& solver, const std::vector<Limit>& limits, const Level& level,
                                std::size_t max_updates, const Observer& observe = {}) {
-    LevelResult result{level, Outcome::iteration_limit, 0, {}};
+    LevelResult result{level, Outcome::iteration_limit, 0, {}, {}};
     for (;;) {
         const auto measured = solver.measure(level);
         result.verdict = decide(measured, limits);
         if (observe) observe(measured, result.verdict, result.updates);
+        if (!measured.stopped.empty()) {
+            result.outcome = Outcome::stopped;
+            result.reason = measured.stopped;
+            return result;
+        }
         if (result.verdict.converged) { result.outcome = Outcome::converged; return result; }
         if (result.updates >= max_updates) return result;
         solver.update();
@@ -224,15 +241,18 @@ inline LevelResult solve_level(ConvergingSolver& solver, const std::vector<Limit
 }
 
 // The protocol loop, the same for every solver. An intermediate level that
-// reaches its cap moves on; the last result says whether the final level converged.
+// reaches its cap moves on; a stopped level ends the protocol. The last result
+// says how the solve ended.
 inline std::vector<LevelResult> solve(ConvergingSolver& solver, const Targets& targets,
                                       const std::vector<Level>& protocol, std::size_t max_updates,
                                       const Observer& observe = {}) {
     std::vector<LevelResult> results;
     const auto defaults = solver.defaults();
-    for (const auto& level : protocol)
+    for (const auto& level : protocol) {
         results.push_back(solve_level(solver, resolve(targets, defaults, level, solver.name()), level,
                                       max_updates, observe));
+        if (results.back().outcome == Outcome::stopped) break;
+    }
     return results;
 }
 

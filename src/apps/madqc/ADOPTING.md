@@ -76,7 +76,7 @@ enum class Metric { bsh_residual, density_change, energy_change, kinetic_change 
 struct Level       { double thresh; int k; bool final; };
 struct Measurement { Metric what; std::optional<double> value; std::string reason; };
 struct StateValues { std::string id; std::vector<Measurement> values; };
-struct Measured    { std::string who; Level when; std::vector<StateValues> states; };
+struct Measured    { std::string who; Level when; std::vector<StateValues> states; std::string stopped; };
 
 struct Targets  { std::map<Metric, double> written; };             // only what the user wrote
 struct Defaults {                                                   // the solver's policy
@@ -126,7 +126,8 @@ std::vector<LevelResult> solve(ConvergingSolver&, const Targets&, const std::vec
 - **The loop** (`solve_level`) measures, decides, calls the observer, and stops
   on `converged` or after `max_updates` updates (zero: evaluate once and judge).
   An intermediate level that reaches its cap moves on; `solve` runs every level
-  in turn. There is no stall exit.
+  in turn. A solver that reports `stopped` (rule 2) ends the level and the
+  protocol, with its reason. There is no stall exit.
 
 ## 5. Four rules for the solver
 
@@ -138,10 +139,11 @@ The module does not police these; the solver keeps them.
    a saved state therefore makes one update before any change can count.
    Excited states match roots by overlap before comparing; a root without a
    match reports its changes empty, with the reason.
-2. **Failure is yours.** On NaN or divergence, refuse the update (throw from
-   `update()`, or end the level), after the iteration has been recorded. The
-   caller decides whether the run continues: a diverged response state stops
-   that state, not the others. *(Provisional wording.)*
+2. **Failure is yours, and it is reported, not thrown.** On NaN or divergence
+   the solver sets `Measured::stopped` with the reason. The iteration is still
+   decided and recorded; then the level ends as `stopped` with that reason, and
+   no later level runs. The other states of a calculation carry on: a diverged
+   response state stops that state only.
 3. **On restart, judge what was requested.** Build the saved `Measured` with
    every state the request asks for, leaving states that were never saved
    empty, then `decide(saved, resolve(targets, defaults, final level))`. Five
