@@ -36,6 +36,7 @@
 #include <madness/world/thread.h>
 #include <madness/world/worldtypes.h>
 #include <madness/world/archive.h>
+#include <chrono>
 #include <sstream>
 #include <utility>
 #include <list>
@@ -180,7 +181,19 @@ namespace madness {
         static const attrT ATTR_UNORDERED=0x0;
         static const attrT ATTR_ORDERED=0x1;
 
+        /// How long the server thread sleeps after it polled for messages and
+        /// found none, in microseconds; 0 means it never sleeps. Set by the
+        /// environment variable MAD_BACKOFF_US (0 to 100, default 5).
         static int testsome_backoff_us;
+
+        /// The default of RMI::testsome_spin_us
+        static const int DEFAULT_TESTSOME_SPIN_US = 200;
+
+        /// For how long after a message arrived the server thread polls
+        /// without sleeping, in microseconds; 0 means it sleeps after every
+        /// poll that found no message. Set by the environment variable
+        /// MAD_BACKOFF_SPIN_US (default RMI::DEFAULT_TESTSOME_SPIN_US).
+        static int testsome_spin_us;
 
         static void set_this_thread_is_server(bool flag = true) { is_server_thread_accessor() = flag;}
         static bool get_this_thread_is_server() {return is_server_thread_accessor();}
@@ -225,6 +238,7 @@ namespace madness {
             const int nproc;            // No. of processes in comm world
             const ProcessID rank;       // Rank of this process
             std::atomic<bool> finished;     // True if finished ... atomic seems preferable to volatile
+            std::chrono::steady_clock::time_point last_arrival_; // when process_some last found a message; read and written by the server thread only
             std::unique_ptr<counterT[]> send_counters; // used to be volatile but no need
             std::unique_ptr<counterT[]> recv_counters;
             std::size_t max_msg_len_;

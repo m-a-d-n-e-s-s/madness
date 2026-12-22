@@ -250,6 +250,22 @@ much slower, so the 1-sided path should fit the common message.
 - MPI vendors have their own eager/rendezvous cutoffs (MVAPICH in
   particular) — consult vendor docs when tuning comm perf.
 
+### Comm thread polling
+
+The communication thread polls MPI for incoming messages. After a poll that
+finds none it sleeps, and a sleep lasts at least as long as the thread's timer
+slack whatever duration was asked for (50 us by default on Linux), which adds
+that much latency to a message that arrives meanwhile.
+
+- `MAD_BACKOFF_SPIN_US` (env var, microseconds) — default 200. After a
+  message arrives the thread polls without sleeping for this long, so a
+  stream of messages is served without sleep latency and an idle rank still
+  sleeps. `0` restores a sleep after every empty poll.
+- `MAD_BACKOFF_US` (env var, microseconds, 0 to 100) — default 5. The
+  requested length of the sleep. `0` means never sleep: the thread occupies
+  a core for the whole run, so use it only when each rank has a core to
+  spare for it.
+
 ### Apple Silicon + Homebrew OpenMPI
 
 Homebrew's OpenMPI on Apple M-series links HWLOC, which probes hardware

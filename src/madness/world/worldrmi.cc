@@ -79,8 +79,23 @@ namespace madness {
           if (narrived) break;
           ++iterations;
           clear_send_req();
-          myusleep(RMI::testsome_backoff_us);
+          // A sleep, however short, lasts at least as long as the timer slack
+          // of the thread (50 us by default on Linux; even usleep(0) takes
+          // that long), which delays every message that arrives meanwhile.
+          // Hence do not sleep if told not to (MAD_BACKOFF_US=0), or if a
+          // message arrived within the last MAD_BACKOFF_SPIN_US microseconds.
+          const bool spin =
+              RMI::testsome_backoff_us <= 0 ||
+              (RMI::testsome_spin_us > 0 &&
+               std::chrono::steady_clock::now() - last_arrival_ <
+                   std::chrono::microseconds(RMI::testsome_spin_us));
+          if (spin)
+            cpu_relax();
+          else
+            myusleep(RMI::testsome_backoff_us);
         }
+        if (narrived && RMI::testsome_spin_us > 0)
+          last_arrival_ = std::chrono::steady_clock::now();
 
 #ifndef HAVE_CRAYXT
         waiter.reset();
@@ -247,6 +262,7 @@ namespace madness {
             , nproc(comm.Get_size())
             , rank(comm.Get_rank())
             , finished(false)
+            , last_arrival_(std::chrono::steady_clock::now())
             , send_counters(new counterT[nproc])
             , recv_counters(new counterT[nproc])
             , max_msg_len_(DEFAULT_MAX_MSG_LEN)
@@ -416,6 +432,15 @@ namespace madness {
                 if (testsome_backoff_us > 100) testsome_backoff_us = 100;
             }
 
+            testsome_spin_us = DEFAULT_TESTSOME_SPIN_US;
+            buf = getenv("MAD_BACKOFF_SPIN_US");
+            if (buf) {
+                std::stringstream ss(buf);
+                ss >> testsome_spin_us;
+                if (testsome_spin_us < 0) testsome_spin_us = 0;
+                if (testsome_spin_us > 1000000) testsome_spin_us = 1000000;
+            }
+
             MADNESS_ASSERT(task_ptr == nullptr);
             task_ptr.reset(new RmiTask(comm));
 
@@ -520,5 +545,6 @@ namespace madness {
     }
 
   int RMI::testsome_backoff_us = 2;
+  int RMI::testsome_spin_us = RMI::DEFAULT_TESTSOME_SPIN_US;
 
 } // namespace madness
