@@ -265,9 +265,9 @@ that much latency to a message that arrives meanwhile.
   requested length of the sleep. `0` means never sleep: the thread occupies
   a core for the whole run, so use it only when each rank has a core to
   spare for it.
-- `bin/mad_timerslack.py <ns> <command> [arguments...]` (Linux only) runs a
+- `bin/linux_timerslack.py <ns> <command> [arguments...]` (Linux only) runs a
   command with the given timer slack, e.g.
-  `mpiexec -n 16 mad_timerslack.py 1 ./program`. It shortens the sleeps that
+  `mpiexec -n 16 linux_timerslack.py 1 ./program`. It shortens the sleeps that
   remain, in every thread of the process, at the cost of more wakeups and
   system CPU time. Try it when a job is still sensitive to message latency
   with the settings above.

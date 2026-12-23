@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a command with the given timer slack (Linux only).
 
-Usage: mad_timerslack.py <nanoseconds> <command> [arguments...]
+Usage: linux_timerslack.py <nanoseconds> <command> [arguments...]
 
 The timer slack bounds how late the kernel may end a sleep or a timed wait of
 a thread; Linux defaults to 50000 ns. The value set here is kept by the
@@ -12,7 +12,7 @@ wakeups, hence more system CPU time.
 
 With MPI, put it between the launcher and the program:
 
-    mpiexec -n 16 mad_timerslack.py 1 ./program
+    mpiexec -n 16 linux_timerslack.py 1 ./program
 
 1 ns is the smallest slack; 0 resets it to the default.
 """
