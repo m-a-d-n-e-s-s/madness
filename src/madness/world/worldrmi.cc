@@ -79,9 +79,10 @@ namespace madness {
           if (narrived) break;
           ++iterations;
           clear_send_req();
-          // A sleep, however short, lasts at least as long as the timer slack
-          // of the thread (50 us by default on Linux; even usleep(0) takes
-          // that long), which delays every message that arrives meanwhile.
+          // The kernel may end a sleep late by up to the timer slack of the
+          // thread (50 us by default on Linux), and on a core with no other
+          // timer due it does: a sleep, even usleep(0), then takes the whole
+          // slack. That delays every message that arrives meanwhile.
           // Hence do not sleep if told not to (MAD_BACKOFF_US=0), or if a
           // message arrived within the last MAD_BACKOFF_SPIN_US microseconds.
           const bool spin =

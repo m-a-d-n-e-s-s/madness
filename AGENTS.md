@@ -253,9 +253,10 @@ much slower, so the 1-sided path should fit the common message.
 ### Comm thread polling
 
 The communication thread polls MPI for incoming messages. After a poll that
-finds none it sleeps, and a sleep lasts at least as long as the thread's timer
-slack whatever duration was asked for (50 us by default on Linux), which adds
-that much latency to a message that arrives meanwhile.
+finds none it sleeps. The kernel may end a sleep late by up to the thread's
+timer slack (50 us by default on Linux), and usually does, so even the
+shortest sleep typically takes about 50 us, which adds up to that much
+latency to a message that arrives meanwhile.
 
 - `MAD_BACKOFF_SPIN_US` (env var, microseconds) — default 1000. After a
   message arrives the thread polls without sleeping for this long, so a
