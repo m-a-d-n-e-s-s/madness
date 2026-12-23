@@ -257,7 +257,7 @@ finds none it sleeps, and a sleep lasts at least as long as the thread's timer
 slack whatever duration was asked for (50 us by default on Linux), which adds
 that much latency to a message that arrives meanwhile.
 
-- `MAD_BACKOFF_SPIN_US` (env var, microseconds) — default 200. After a
+- `MAD_BACKOFF_SPIN_US` (env var, microseconds) — default 1000. After a
   message arrives the thread polls without sleeping for this long, so a
   stream of messages is served without sleep latency and an idle rank still
   sleeps. `0` restores a sleep after every empty poll.

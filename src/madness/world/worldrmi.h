@@ -187,7 +187,7 @@ namespace madness {
         static int testsome_backoff_us;
 
         /// The default of RMI::testsome_spin_us
-        static const int DEFAULT_TESTSOME_SPIN_US = 200;
+        static const int DEFAULT_TESTSOME_SPIN_US = 1000;
 
         /// For how long after a message arrived the server thread polls
         /// without sleeping, in microseconds; 0 means it sleeps after every
