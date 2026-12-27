@@ -258,10 +258,16 @@ timer slack (50 us by default on Linux), and usually does, so even the
 shortest sleep typically takes about 50 us, which adds up to that much
 latency to a message that arrives meanwhile.
 
-- `MAD_BACKOFF_SPIN_US` (env var, microseconds) — default 1000. After a
+By default the thread sleeps after every empty poll, because with some MPI
+implementations constant polling slowed or stopped progress. Two opt-in
+settings trade a busier communication thread for lower latency; measure
+before relying on either, they have been tried on one application only (16
+ranks on one node, shared-memory transport).
+
+- `MAD_BACKOFF_SPIN_US` (env var, microseconds) — default 0 (off). After a
   message arrives the thread polls without sleeping for this long, so a
   stream of messages is served without sleep latency and an idle rank still
-  sleeps. `0` restores a sleep after every empty poll.
+  sleeps. `1000` was within 1-2% of never sleeping in that test.
 - `MAD_BACKOFF_US` (env var, microseconds, 0 to 100) — default 5. The
   requested length of the sleep. `0` means never sleep: the thread occupies
   a core for the whole run, so use it only when each rank has a core to
@@ -270,8 +276,8 @@ latency to a message that arrives meanwhile.
   command with the given timer slack, e.g.
   `mpiexec -n 16 linux_timerslack.py 1 ./program`. It shortens the sleeps that
   remain, in every thread of the process, at the cost of more wakeups and
-  system CPU time. Try it when a job is still sensitive to message latency
-  with the settings above.
+  system CPU time. It needs no change to how the thread polls, so it is the
+  one to try where constant polling is a problem.
 
 ### Apple Silicon + Homebrew OpenMPI
 

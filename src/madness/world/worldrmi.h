@@ -186,13 +186,15 @@ namespace madness {
         /// environment variable MAD_BACKOFF_US (0 to 100, default 5).
         static int testsome_backoff_us;
 
-        /// The default of RMI::testsome_spin_us
-        static const int DEFAULT_TESTSOME_SPIN_US = 1000;
+        /// The default of RMI::testsome_spin_us. Zero, because with some
+        /// MPI implementations constant polling slowed or stopped progress.
+        static const int DEFAULT_TESTSOME_SPIN_US = 0;
 
         /// For how long after a message arrived the server thread polls
         /// without sleeping, in microseconds; 0 means it sleeps after every
         /// poll that found no message. Set by the environment variable
-        /// MAD_BACKOFF_SPIN_US (default RMI::DEFAULT_TESTSOME_SPIN_US).
+        /// MAD_BACKOFF_SPIN_US (default RMI::DEFAULT_TESTSOME_SPIN_US, i.e.
+        /// off).
         static int testsome_spin_us;
 
         static void set_this_thread_is_server(bool flag = true) { is_server_thread_accessor() = flag;}
