@@ -7,6 +7,7 @@
 
 #include <madness/mra/mra.h>
 #include <madness/external/tinyxml/tinyxml.h>
+#include <stdexcept>
 
 #include<madness/chem/molecule.h>
 #include<madness/chem/molecularbasis.h>
@@ -17,6 +18,11 @@ namespace madness {
 typedef Tensor<double> tensorT;
 
 std::string resolve_gth_filename(const std::string& filename);
+
+/// The functional the data in a GTH file were fitted for: the `functional`
+/// attribute of its <name> element (`<name functional="LDA">`). Empty when the
+/// file does not record one or cannot be read.
+std::string gth_file_functional(const std::string& resolved_filename);
 double get_charge_from_file(const std::string filename, unsigned int atype);
 
 /*template <typename Q, int NDIM>
@@ -648,7 +654,9 @@ public:
         std::string resolved = resolve_gth_filename(filename);
         TiXmlDocument doc(resolved);
         if (!doc.LoadFile()) {
-            MADNESS_EXCEPTION(("Failed to load GTH pseudopotential file: " + resolved).c_str(), 0);
+            // a std::runtime_error owns its message; MadnessException would keep a
+            // pointer into a temporary string
+            throw std::runtime_error("Failed to load GTH pseudopotential file: " + resolved);
         }
 
         for (size_t iatom = 0; iatom < molecule.natom(); iatom++) {

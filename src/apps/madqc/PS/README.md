@@ -78,9 +78,8 @@ GTH pseudopotentials in MADNESS are parameterized for specific exchange-correlat
   ```
 - **Data Directory Lookup**: `madqc` searches for `gth.xml` and `gth_pbe.xml` in:
   1. The current working directory (or an explicit path if `psp_file` contains `/`),
-  2. The directory specified by the `MRA_CHEMDATA_DIR` environment variable,
-  3. The compiled-in `MRA_CHEMDATA_DIR` installation directory (`src/madness/chem`), and
-  4. `src/apps/moldft/` in the source tree.
+  2. The directory specified by the `MRA_CHEMDATA_DIR` environment variable, and
+  3. The compiled-in `MRA_CHEMDATA_DIR` installation directory (`src/madness/chem`).
 
 ---
 
