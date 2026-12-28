@@ -250,6 +250,35 @@ much slower, so the 1-sided path should fit the common message.
 - MPI vendors have their own eager/rendezvous cutoffs (MVAPICH in
   particular) — consult vendor docs when tuning comm perf.
 
+### Comm thread polling
+
+The communication thread polls MPI for incoming messages. After a poll that
+finds none it sleeps. The kernel may end a sleep late by up to the thread's
+timer slack (50 us by default on Linux), and usually does, so even the
+shortest sleep typically takes about 50 us, which adds up to that much
+latency to a message that arrives meanwhile.
+
+By default the thread sleeps after every empty poll, because with some MPI
+implementations constant polling slowed or stopped progress. Two opt-in
+settings trade a busier communication thread for lower latency; measure
+before relying on either, they have been tried on one application only (16
+ranks on one node, shared-memory transport).
+
+- `MAD_BACKOFF_SPIN_US` (env var, microseconds) — default 0 (off). After a
+  message arrives the thread polls without sleeping for this long, so a
+  stream of messages is served without sleep latency and an idle rank still
+  sleeps. `1000` was within 1-2% of never sleeping in that test.
+- `MAD_BACKOFF_US` (env var, microseconds, 0 to 100) — default 5. The
+  requested length of the sleep. `0` means never sleep: the thread occupies
+  a core for the whole run, so use it only when each rank has a core to
+  spare for it.
+- `bin/linux_timerslack.py <ns> <command> [arguments...]` (Linux only) runs a
+  command with the given timer slack, e.g.
+  `mpiexec -n 16 linux_timerslack.py 1 ./program`. It shortens the sleeps that
+  remain, in every thread of the process, at the cost of more wakeups and
+  system CPU time. It needs no change to how the thread polls, so it is the
+  one to try where constant polling is a problem.
+
 ### Apple Silicon + Homebrew OpenMPI
 
 Homebrew's OpenMPI on Apple M-series links HWLOC, which probes hardware
