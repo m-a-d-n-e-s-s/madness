@@ -1,0 +1,8 @@
+<map id="windowed_ns_halo.h" name="windowed_ns_halo.h">
+<area shape="rect" id="Node000001" title="Fine&#45;driven single&#45;pass virtual boundary halo cache (virt_cache, Stage 1b) and single&#45;pass bottom&#45;up ..." alt="" coords="21,5,178,33"/>
+<area shape="rect" id="Node000002" href="$windowed__convolution_8cc.html" title="Out&#45;of&#45;line implementation and explicit instantiation of WindowedSeparatedConvolution&lt;double,..." alt="" coords="5,157,194,184"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="80,43,63,82,61,95,63,108,75,134,91,156,86,156,71,136,58,109,56,95,58,80,78,48"/>
+<area shape="rect" id="Node000003" href="$windowed__ns__sumfact_8h.html" title="3D spatial&#45;offset + Legendre&#45;basis sum&#45;factorized execution engine and complete 5&#45;stage apply_windowe..." alt="" coords="73,81,254,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="122,42,155,80,150,81,120,48"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="144,120,113,158,109,154,140,122"/>
+</map>

@@ -1,0 +1,11 @@
+<map id="windowed_ns_stencil.h" name="windowed_ns_stencil.h">
+<area shape="rect" id="Node000001" title="Deep&#45;tree 64&#45;bit SplitMix64 key hashing, L1/L2&#45;cached universal scale&#45;locked 1D two&#45;scale transition ..." alt="" coords="20,5,192,33"/>
+<area shape="rect" id="Node000002" href="$windowed__convolution_8cc.html" title="Out&#45;of&#45;line implementation and explicit instantiation of WindowedSeparatedConvolution&lt;double,..." alt="" coords="5,232,194,260"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="88,49,77,82,73,124,77,166,97,232,91,232,72,167,67,124,72,80,90,44"/>
+<area shape="rect" id="Node000003" href="$windowed__ns__halo_8h.html" title="Fine&#45;driven single&#45;pass virtual boundary halo cache (virt_cache, Stage 1b) and single&#45;pass bottom&#45;up ..." alt="" coords="87,81,243,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="126,43,157,80,152,81,126,48"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="148,119,127,158,113,198,104,233,100,230,108,196,122,156,144,123"/>
+<area shape="rect" id="Node000004" href="$windowed__ns__sumfact_8h.html" title="3D spatial&#45;offset + Legendre&#45;basis sum&#45;factorized execution engine and complete 5&#45;stage apply_windowe..." alt="" coords="137,157,318,184"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="187,118,219,156,214,156,185,123"/>
+<area shape="poly" id="edge5_Node000004_Node000002" title=" " alt="" coords="194,192,123,234,121,230,189,193"/>
+</map>

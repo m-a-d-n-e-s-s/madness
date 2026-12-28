@@ -1,0 +1,12 @@
+<map id="DFKramers.h" name="DFKramers.h">
+<area shape="rect" id="Node000001" title="Quaternionic / time&#45;reversal&#45;symmetric linear algebra helpers for Kramers&#45;restricted Dirac&#45;Fock." alt="" coords="42,5,149,33"/>
+<area shape="rect" id="Node000002" href="$DF_8cc.html" title=" " alt="" coords="5,157,61,184"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="77,49,62,82,48,123,38,157,33,155,42,121,57,80,80,44"/>
+<area shape="rect" id="Node000003" href="$DF_8h.html" title=" " alt="" coords="71,81,120,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="97,46,98,81,93,80,95,51"/>
+<area shape="rect" id="Node000005" href="$test__dirac_8cc.html" title=" " alt="" coords="144,81,247,109"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="126,40,180,80,175,81,125,45"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="77,121,46,158,42,154,72,121"/>
+<area shape="rect" id="Node000004" href="$DFdriver_8cc.html" title=" " alt="" coords="84,157,179,184"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="110,121,128,157,123,156,107,125"/>
+</map>

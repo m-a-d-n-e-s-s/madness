@@ -1,0 +1,123 @@
+<map id="meta.h" name="meta.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="595,5,662,33"/>
+<area shape="rect" id="Node000002" href="$taskfn_8h.html" title=" " alt="" coords="592,81,666,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="630,46,631,82,626,79,628,51"/>
+<area shape="rect" id="Node000003" href="$world__task__queue_8h.html" title="Defines TaskInterface and implements WorldTaskQueue and associated stuff." alt="" coords="478,157,630,184"/>
+<area shape="poly" id="edge71_Node000001_Node000003" title=" " alt="" coords="607,42,582,82,567,122,558,158,554,155,562,121,577,80,604,46"/>
+<area shape="rect" id="Node000447" href="$type__traits_8h.html" title=" " alt="" coords="1236,81,1339,109"/>
+<area shape="poly" id="edge31_Node000001_Node000447" title=" " alt="" coords="678,23,1238,86,1233,89,678,29"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="607,118,569,158,566,154,602,122"/>
+<area shape="rect" id="Node000004" href="$MADworld_8h.html" title="This header should include pretty much everything needed for the parallel runtime." alt="" coords="583,384,683,411"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="557,198,567,263,576,300,589,335,604,361,623,384,618,383,600,364,584,337,571,301,562,264,554,202"/>
+<area shape="rect" id="Node000427" href="$group_8h.html" title=" " alt="" coords="692,232,763,260"/>
+<area shape="poly" id="edge18_Node000003_Node000427" title=" " alt="" coords="599,188,699,232,694,232,599,193"/>
+<area shape="rect" id="Node000429" href="$worldgop_8h.html" title="Implements global operations." alt="" coords="642,308,736,336"/>
+<area shape="poly" id="edge30_Node000003_Node000429" title=" " alt="" coords="583,192,625,231,659,271,683,309,678,307,654,274,622,234,582,197"/>
+<area shape="rect" id="Node000440" href="$world_8cc.html" title="Implementation of the World class and associated functions." alt="" coords="707,384,782,411"/>
+<area shape="poly" id="edge25_Node000003_Node000440" title=" " alt="" coords="566,196,603,278,632,334,669,362,709,384,704,383,666,366,628,337,598,280,564,201"/>
+<area shape="rect" id="Node000441" href="$interpolation__1d_8h.html" title="Provides 1D cubic interpolation class." alt="" coords="146,232,285,260"/>
+<area shape="poly" id="edge23_Node000003_Node000441" title=" " alt="" coords="476,190,278,234,276,229,480,186"/>
+<area shape="rect" id="Node000326" href="$windowed__ns__halo_8h.html" title="Fine&#45;driven single&#45;pass virtual boundary halo cache (virt_cache, Stage 1b) and single&#45;pass bottom&#45;up ..." alt="" coords="231,308,387,336"/>
+<area shape="poly" id="edge24_Node000003_Node000326" title=" " alt="" coords="540,195,514,231,480,262,425,291,369,310,367,305,422,286,477,258,510,228,536,198"/>
+<area shape="rect" id="Node000445" href="$world__object_8h.html" title="Defines and implements WorldObject." alt="" coords="5,232,122,260"/>
+<area shape="poly" id="edge26_Node000003_Node000445" title=" " alt="" coords="462,187,135,235,124,236,120,232,134,230,464,182"/>
+<area shape="rect" id="Node000446" href="$world__task__queue_8cc.html" title="Implementation of TaskInterface and WorldTaskQueue functions." alt="" coords="309,232,466,260"/>
+<area shape="poly" id="edge29_Node000003_Node000446" title=" " alt="" coords="508,192,418,234,416,230,513,189"/>
+<area shape="rect" id="Node000005" href="$AC_8h.html" title=" " alt="" coords="258,459,309,487"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="565,410,452,432,322,462,310,465,309,460,320,457,451,427,570,408"/>
+<area shape="rect" id="Node000007" href="$ac__corr_8cc.html" title=" " alt="" coords="209,535,294,563"/>
+<area shape="poly" id="edge8_Node000004_Node000007" title=" " alt="" coords="564,400,481,406,385,415,300,433,269,446,248,461,240,478,239,497,248,535,243,533,234,498,235,477,244,458,266,441,299,428,384,410,480,400,570,399"/>
+<area shape="rect" id="Node000061" href="$BSHApply_8h.html" title=" " alt="" coords="333,459,428,487"/>
+<area shape="poly" id="edge6_Node000004_Node000061" title=" " alt="" coords="576,415,427,461,425,456,571,417"/>
+<area shape="rect" id="Node000063" href="$GroundState_8cpp.html" title=" " alt="" coords="452,459,582,487"/>
+<area shape="poly" id="edge7_Node000004_Node000063" title=" " alt="" coords="602,419,538,461,536,456,597,421"/>
+<area shape="rect" id="Node000064" href="$archive__type__names_8cc.html" title="Defines archive type names for supported (by default) types." alt="" coords="606,459,780,487"/>
+<area shape="poly" id="edge9_Node000004_Node000064" title=" " alt="" coords="654,421,685,460,680,458,652,426"/>
+<area shape="rect" id="Node000065" href="$bind__world_8cpp.html" title=" " alt="" coords="804,459,923,487"/>
+<area shape="poly" id="edge10_Node000004_Node000065" title=" " alt="" coords="689,414,825,459,820,459,688,419"/>
+<area shape="rect" id="Node000066" href="$binsorter_8h.html" title=" " alt="" coords="18,459,109,487"/>
+<area shape="poly" id="edge11_Node000004_Node000066" title=" " alt="" coords="565,405,367,428,121,462,110,464,108,459,120,457,367,423,570,404"/>
+<area shape="rect" id="Node000068" href="$dalton__es__seed__bundle_8cpp.html" title=" " alt="" coords="947,459,1148,487"/>
+<area shape="poly" id="edge12_Node000004_Node000068" title=" " alt="" coords="698,409,970,458,965,459,698,414"/>
+<area shape="rect" id="Node000069" href="$deferred__cleanup_8cc.html" title=" " alt="" coords="1171,459,1324,487"/>
+<area shape="poly" id="edge13_Node000004_Node000069" title=" " alt="" coords="698,409,829,426,931,435,1032,443,1160,457,1173,461,1168,461,1159,462,1031,448,930,440,828,431,698,414"/>
+<area shape="rect" id="Node000070" href="$derivative_8h.html" title="Declaration and initialization of tree traversal functions and generic derivative." alt="" coords="1538,459,1637,487"/>
+<area shape="poly" id="edge14_Node000004_Node000070" title=" " alt="" coords="699,409,920,430,1094,437,1266,442,1486,457,1540,465,1535,465,1486,462,1266,447,1093,443,920,436,699,414"/>
+<area shape="rect" id="Node000135" href="$dft_8h.html" title=" " alt="" coords="133,459,183,487"/>
+<area shape="poly" id="edge15_Node000004_Node000135" title=" " alt="" coords="564,406,401,428,203,462,185,466,183,461,202,457,400,423,570,404"/>
+<area shape="rect" id="Node000113" href="$distpm_8cc.html" title=" " alt="" coords="1736,459,1820,487"/>
+<area shape="poly" id="edge16_Node000004_Node000113" title=" " alt="" coords="698,409,843,424,966,434,1175,440,1383,443,1649,457,1738,467,1733,467,1649,462,1383,449,1175,446,965,439,843,430,698,414"/>
+<area shape="rect" id="Node000413" href="$test__rmi__huge_8h.html" title="Messages too large for an MPI count of bytes, sent as the argument of a remote task." alt="" coords="1348,459,1475,487"/>
+<area shape="poly" id="edge17_Node000004_Node000413" title=" " alt="" coords="698,409,878,428,1019,434,1158,440,1336,457,1350,461,1345,461,1335,462,1158,446,1018,440,878,433,698,414"/>
+<area shape="poly" id="edge5_Node000005_Node000007" title=" " alt="" coords="274,500,259,537,255,533,270,503"/>
+<area shape="poly" id="edge19_Node000427_Node000429" title=" " alt="" coords="716,272,698,310,694,306,711,276"/>
+<area shape="poly" id="edge20_Node000429_Node000004" title=" " alt="" coords="672,347,644,385,641,381,667,350"/>
+<area shape="rect" id="Node000433" href="$parallel__archive_8h.html" title="Implements ParallelInputArchive and ParallelOutputArchive for parallel serialization of data." alt="" coords="2006,384,2143,411"/>
+<area shape="poly" id="edge21_Node000429_Node000433" title=" " alt="" coords="751,333,937,353,1125,369,1487,387,1795,394,2008,397,2002,397,1795,399,1487,393,1125,374,936,359,751,339"/>
+<area shape="poly" id="edge22_Node000429_Node000440" title=" " alt="" coords="709,346,737,384,732,382,707,351"/>
+<area shape="poly" id="edge27_Node000445_Node000066" title=" " alt="" coords="66,274,66,459,61,459,61,276"/>
+<area shape="poly" id="edge28_Node000445_Node000326" title=" " alt="" coords="121,262,267,306,263,309,122,267"/>
+<area shape="rect" id="Node000448" href="$archive_8h.html" title="Interface templates for the archives (serialization)." alt="" coords="2330,157,2411,184"/>
+<area shape="poly" id="edge32_Node000447_Node000448" title=" " alt="" coords="1355,98,2332,165,2327,168,1355,103"/>
+<area shape="rect" id="Node000514" href="$safempi_8h.html" title="Serializes calls to MPI in case it does not support THREAD_MULTIPLE." alt="" coords="1244,232,1331,260"/>
+<area shape="poly" id="edge59_Node000447_Node000514" title=" " alt="" coords="1289,122,1290,233,1285,230,1286,126"/>
+<area shape="poly" id="edge41_Node000448_Node000433" title=" " alt="" coords="2312,174,2240,181,2158,192,2085,209,2058,220,2040,234,2035,246,2040,259,2055,273,2072,280,2109,281,2147,283,2165,290,2182,306,2187,319,2187,332,2171,354,2144,372,2113,386,2112,380,2141,367,2167,350,2182,330,2182,320,2177,310,2162,295,2146,288,2109,287,2071,285,2052,278,2036,261,2030,246,2036,231,2055,216,2083,204,2157,186,2240,176,2317,173"/>
+<area shape="rect" id="Node000449" href="$chem_2QCCalculationParametersBase_8h.html" title=" " alt="" coords="2050,232,2282,260"/>
+<area shape="poly" id="edge33_Node000448_Node000449" title=" " alt="" coords="2322,189,2203,234,2202,229,2317,191"/>
+<area shape="rect" id="Node000450" href="$mra_2QCCalculationParametersBase_8h.html" title=" " alt="" coords="2458,232,2690,260"/>
+<area shape="poly" id="edge34_Node000448_Node000450" title=" " alt="" coords="2421,187,2540,232,2535,232,2421,193"/>
+<area shape="rect" id="Node000465" href="$archive_8cc.html" title="Definitions of serialization functions." alt="" coords="2714,232,2802,260"/>
+<area shape="poly" id="edge35_Node000448_Node000465" title=" " alt="" coords="2426,179,2703,230,2717,235,2712,235,2702,235,2426,184"/>
+<area shape="rect" id="Node000466" href="$binary__fstream__archive_8h.html" title="Implements an archive wrapping a binary filestream." alt="" coords="1980,308,2168,336"/>
+<area shape="poly" id="edge36_Node000448_Node000466" title=" " alt="" coords="2311,173,2230,179,2134,188,2049,206,2017,219,1996,234,1991,243,1991,253,2002,272,2024,290,2050,308,2045,307,2021,295,1998,276,1986,254,1986,242,1992,231,2014,214,2047,201,2133,183,2230,173,2317,172"/>
+<area shape="rect" id="Node000470" href="$buffer__archive_8h.html" title="Implements an archive wrapping a memory buffer." alt="" coords="940,232,1067,260"/>
+<area shape="poly" id="edge38_Node000448_Node000470" title=" " alt="" coords="2312,176,1233,235,1068,244,1067,239,1233,230,2316,173"/>
+<area shape="rect" id="Node000477" href="$mpi__archive_8h.html" title="Implements archives to serialize data for MPI." alt="" coords="2622,308,2735,336"/>
+<area shape="poly" id="edge40_Node000448_Node000477" title=" " alt="" coords="2387,195,2413,228,2448,258,2490,279,2536,295,2624,315,2618,315,2534,300,2488,284,2445,262,2410,232,2385,200"/>
+<area shape="rect" id="Node000478" href="$tensor_8h.html" title="Defines and implements most of Tensor." alt="" coords="1754,232,1827,260"/>
+<area shape="poly" id="edge42_Node000448_Node000478" title=" " alt="" coords="2311,179,1889,235,1828,243,1827,237,1888,230,2316,178"/>
+<area shape="rect" id="Node000382" href="$tensortrain_8h.html" title="Defines and implements the tensor train decomposition as described in I.V. Oseledets,..." alt="" coords="1853,308,1957,336"/>
+<area shape="poly" id="edge48_Node000448_Node000382" title=" " alt="" coords="2311,176,2134,198,2045,214,2010,224,1983,235,1961,251,1941,271,1913,310,1911,306,1937,268,1957,247,1981,230,2008,219,2044,209,2134,193,2317,176"/>
+<area shape="rect" id="Node000497" href="$text__fstream__archive_8h.html" title="Implements an archive wrapping text filestream." alt="" coords="3089,232,3262,260"/>
+<area shape="poly" id="edge49_Node000448_Node000497" title=" " alt="" coords="2426,173,2706,195,3077,230,3092,234,3086,234,3077,235,2706,200,2426,179"/>
+<area shape="rect" id="Node000499" href="$vector_8h.html" title="Implement the madness:Vector class, an extension of std::array that supports some mathematical operat..." alt="" coords="3286,232,3359,260"/>
+<area shape="poly" id="edge50_Node000448_Node000499" title=" " alt="" coords="2426,169,2575,172,2785,181,3028,199,3153,212,3275,230,3288,235,3282,234,3274,235,3152,218,3028,204,2785,186,2574,177,2427,175"/>
+<area shape="rect" id="Node000504" href="$vector__archive_8h.html" title="Implements an archive wrapping an STL vector." alt="" coords="2826,232,2955,260"/>
+<area shape="poly" id="edge51_Node000448_Node000504" title=" " alt="" coords="2426,176,2815,230,2828,234,2822,234,2814,235,2426,182"/>
+<area shape="rect" id="Node000505" href="$worldptr_8h.html" title="The madness::detail::WorldPtr class for global pointers." alt="" coords="2979,232,3065,260"/>
+<area shape="poly" id="edge53_Node000448_Node000505" title=" " alt="" coords="2426,173,2663,191,2815,208,2968,230,2981,234,2976,234,2967,235,2814,213,2662,197,2426,178"/>
+<area shape="rect" id="Node000472" href="$worldref_8h.html" title="Implements RemoteReference which is for internal use." alt="" coords="3166,308,3252,336"/>
+<area shape="poly" id="edge55_Node000448_Node000472" title=" " alt="" coords="2426,170,2656,177,2964,189,3239,207,3330,217,3359,223,3373,230,3383,247,3381,262,3369,276,3351,287,3303,304,3253,316,3252,311,3301,299,3348,282,3366,271,3376,260,3378,248,3370,234,3357,229,3330,223,3239,212,2964,194,2656,182,2426,176"/>
+<area shape="rect" id="Node000506" href="$worldrmi_8cc.html" title=" " alt="" coords="2239,384,2336,411"/>
+<area shape="poly" id="edge56_Node000448_Node000506" title=" " alt="" coords="2373,198,2368,264,2361,301,2347,337,2328,364,2306,386,2303,381,2324,361,2342,334,2355,300,2363,264,2369,202"/>
+<area shape="rect" id="Node000507" href="$worldrmi_8h.html" title="Lowest level API for sending active messages — you should probably be looking at worldam...." alt="" coords="2242,308,2333,336"/>
+<area shape="poly" id="edge57_Node000448_Node000507" title=" " alt="" coords="2358,196,2296,310,2293,305,2354,199"/>
+<area shape="poly" id="edge37_Node000466_Node000433" title=" " alt="" coords="2076,350,2076,385,2072,381,2072,353"/>
+<area shape="poly" id="edge39_Node000470_Node000429" title=" " alt="" coords="930,265,736,312,735,307,935,263"/>
+<area shape="poly" id="edge43_Node000478_Node000070" title=" " alt="" coords="1780,272,1763,306,1742,337,1707,375,1670,410,1607,461,1605,456,1667,406,1703,372,1737,334,1759,303,1776,275"/>
+<area shape="poly" id="edge44_Node000478_Node000113" title=" " alt="" coords="1791,274,1786,412,1781,461,1778,457,1781,411,1788,277"/>
+<area shape="poly" id="edge45_Node000478_Node000382" title=" " alt="" coords="1824,266,1887,308,1882,307,1823,271"/>
+<area shape="rect" id="Node000493" href="$test__Zmtxmq_8cc.html" title=" " alt="" coords="1600,308,1727,336"/>
+<area shape="poly" id="edge46_Node000478_Node000493" title=" " alt="" coords="1757,267,1687,310,1685,305,1752,269"/>
+<area shape="rect" id="Node000495" href="$test__mtxmq_8cc.html" title=" " alt="" coords="1458,308,1576,336"/>
+<area shape="poly" id="edge47_Node000478_Node000495" title=" " alt="" coords="1741,261,1567,310,1565,305,1736,262"/>
+<area shape="poly" id="edge52_Node000504_Node000477" title=" " alt="" coords="2841,265,2717,310,2716,305,2835,266"/>
+<area shape="poly" id="edge54_Node000505_Node000472" title=" " alt="" coords="3070,263,3178,308,3173,307,3069,269"/>
+<area shape="poly" id="edge58_Node000507_Node000506" title=" " alt="" coords="2289,350,2289,385,2286,381,2286,353"/>
+<area shape="poly" id="edge64_Node000514_Node000413" title=" " alt="" coords="1226,251,1166,260,1106,275,1084,286,1069,299,1065,315,1072,334,1090,352,1119,370,1196,405,1283,434,1362,459,1357,459,1282,439,1194,410,1116,375,1087,356,1068,337,1059,315,1065,296,1081,282,1104,270,1165,255,1231,250"/>
+<area shape="poly" id="edge62_Node000514_Node000493" title=" " alt="" coords="1346,256,1602,308,1597,308,1346,261"/>
+<area shape="poly" id="edge63_Node000514_Node000495" title=" " alt="" coords="1343,262,1478,307,1473,307,1343,268"/>
+<area shape="poly" id="edge69_Node000514_Node000506" title=" " alt="" coords="1325,265,1447,333,1514,347,1599,358,1799,369,2000,374,2156,381,2241,391,2236,391,2155,386,1999,380,1798,374,1599,363,1513,353,1445,338,1324,271"/>
+<area shape="poly" id="edge70_Node000514_Node000507" title=" " alt="" coords="1346,248,1699,269,2180,305,2244,315,2239,315,2179,311,1699,274,1346,253"/>
+<area shape="rect" id="Node000515" href="$debug_8cc.html" title=" " alt="" coords="1082,308,1162,336"/>
+<area shape="poly" id="edge60_Node000514_Node000515" title=" " alt="" coords="1247,266,1152,310,1151,305,1241,268"/>
+<area shape="rect" id="Node000516" href="$safempi_8cc.html" title=" " alt="" coords="1185,308,1278,336"/>
+<area shape="poly" id="edge61_Node000514_Node000516" title=" " alt="" coords="1271,271,1243,310,1240,305,1266,274"/>
+<area shape="rect" id="Node000509" href="$thread_8cc.html" title="Implements Dqueue, Thread, ThreadBase and ThreadPool." alt="" coords="1302,308,1383,336"/>
+<area shape="poly" id="edge65_Node000514_Node000509" title=" " alt="" coords="1307,270,1335,308,1330,307,1305,275"/>
+<area shape="rect" id="Node000517" href="$thread__binding_8h.html" title="Startup check that the MPI launcher did not pin all threads of a rank onto too few hardware threads." alt="" coords="760,308,890,336"/>
+<area shape="poly" id="edge66_Node000514_Node000517" title=" " alt="" coords="1227,257,903,311,891,312,890,307,902,305,1232,256"/>
+<area shape="rect" id="Node000519" href="$worldmpi_8h.html" title="Implements WorldMpiInterface." alt="" coords="914,308,1008,336"/>
+<area shape="poly" id="edge68_Node000514_Node000519" title=" " alt="" coords="1226,261,1009,312,1008,307,1232,260"/>
+<area shape="poly" id="edge67_Node000517_Node000440" title=" " alt="" coords="802,345,760,386,758,381,797,348"/>
+</map>

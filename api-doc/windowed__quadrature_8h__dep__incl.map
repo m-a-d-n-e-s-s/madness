@@ -1,0 +1,22 @@
+<map id="windowed_quadrature.h" name="windowed_quadrature.h">
+<area shape="rect" id="Node000001" title="Two&#45;threshold scale separation, dyadic&#45;locked Coulomb/BSH/Yukawa quadratures with discrete tail compl..." alt="" coords="129,5,306,33"/>
+<area shape="rect" id="Node000002" href="$test__windowed__convolution_8cc.html" title="Independent 4&#45;gate adversarial verification suite for Version 7 Tail&#45;Completed Windowed Non&#45;Standard ..." alt="" coords="30,157,250,184"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="199,43,177,82,159,123,146,157,142,155,154,121,172,80,196,48"/>
+<area shape="rect" id="Node000003" href="$windowed__convolution_8cc.html" title="Out&#45;of&#45;line implementation and explicit instantiation of WindowedSeparatedConvolution&lt;double,..." alt="" coords="394,308,582,336"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="159,41,101,66,45,100,24,119,11,139,9,160,20,183,43,204,80,224,126,242,179,259,293,286,400,307,395,308,292,291,178,264,124,247,78,229,40,208,15,186,4,161,6,137,20,115,41,95,99,61,163,36"/>
+<area shape="rect" id="Node000004" href="$windowed__convolution_8h.html" title="Public C++ operator hierarchy and factory functions for Tail&#45;Completed, Two&#45;Threshold Windowed Non&#45;St..." alt="" coords="186,81,369,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="238,43,269,80,264,81,238,48"/>
+<area shape="rect" id="Node000006" href="$windowed__ns__stencil_8h.html" title="Deep&#45;tree 64&#45;bit SplitMix64 key hashing, L1/L2&#45;cached universal scale&#45;locked 1D two&#45;scale transition ..." alt="" coords="402,81,574,109"/>
+<area shape="poly" id="edge7_Node000001_Node000006" title=" " alt="" coords="280,35,442,79,437,82,280,40"/>
+<area shape="poly" id="edge5_Node000004_Node000002" title=" " alt="" coords="238,118,166,158,163,154,241,114"/>
+<area shape="poly" id="edge6_Node000004_Node000003" title=" " alt="" coords="285,121,298,153,316,183,352,222,393,257,467,308,462,307,390,261,348,226,311,186,294,155,284,126"/>
+<area shape="rect" id="Node000005" href="$large__exp__3d_8cc.html" title="Extracted from test6 in large_exp.cc: 3D convolution of normalized Gaussians ranging from diffuse (b ..." alt="" coords="325,157,451,184"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="310,115,371,156,366,157,309,120"/>
+<area shape="poly" id="edge8_Node000006_Node000003" title=" " alt="" coords="490,122,490,309,486,306,486,125"/>
+<area shape="rect" id="Node000007" href="$windowed__ns__halo_8h.html" title="Fine&#45;driven single&#45;pass virtual boundary halo cache (virt_cache, Stage 1b) and single&#45;pass bottom&#45;up ..." alt="" coords="538,157,694,184"/>
+<area shape="poly" id="edge9_Node000006_Node000007" title=" " alt="" coords="524,114,596,156,591,156,524,119"/>
+<area shape="poly" id="edge10_Node000007_Node000003" title=" " alt="" coords="667,188,694,203,716,220,727,239,727,251,721,262,699,278,666,291,583,310,582,305,664,286,697,273,717,258,721,249,722,241,712,223,691,207,666,194"/>
+<area shape="rect" id="Node000008" href="$windowed__ns__sumfact_8h.html" title="3D spatial&#45;offset + Legendre&#45;basis sum&#45;factorized execution engine and complete 5&#45;stage apply_windowe..." alt="" coords="525,232,707,260"/>
+<area shape="poly" id="edge11_Node000007_Node000008" title=" " alt="" coords="618,198,618,234,614,230,614,202"/>
+<area shape="poly" id="edge12_Node000008_Node000003" title=" " alt="" coords="583,267,512,310,510,305,578,269"/>
+</map>

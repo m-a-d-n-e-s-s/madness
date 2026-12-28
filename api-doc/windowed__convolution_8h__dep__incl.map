@@ -1,0 +1,9 @@
+<map id="windowed_convolution.h" name="windowed_convolution.h">
+<area shape="rect" id="Node000001" title="Public C++ operator hierarchy and factory functions for Tail&#45;Completed, Two&#45;Threshold Windowed Non&#45;St..." alt="" coords="175,5,357,33"/>
+<area shape="rect" id="Node000002" href="$large__exp__3d_8cc.html" title="Extracted from test6 in large_exp.cc: 3D convolution of normalized Gaussians ranging from diffuse (b ..." alt="" coords="5,81,132,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="218,41,104,83,103,78,215,37"/>
+<area shape="rect" id="Node000003" href="$test__windowed__convolution_8cc.html" title="Independent 4&#45;gate adversarial verification suite for Version 7 Tail&#45;Completed Windowed Non&#45;Standard ..." alt="" coords="156,81,376,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="268,47,268,82,264,79,264,51"/>
+<area shape="rect" id="Node000004" href="$windowed__convolution_8cc.html" title="Out&#45;of&#45;line implementation and explicit instantiation of WindowedSeparatedConvolution&lt;double,..." alt="" coords="400,81,588,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="321,36,456,80,450,81,320,41"/>
+</map>
